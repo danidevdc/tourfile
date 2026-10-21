@@ -4,13 +4,12 @@ import React from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
+import { ServiceOrderActions } from '@/components/service-order/ServiceOrderActions';
 import {
-  Eye, FilePenLine, FileDown, Printer, Trash2, Loader2,
-  ChevronDown, User, Car, Calendar, Receipt
+  ChevronDown, User, Car, Calendar
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { shortPerson } from "@/lib/serviceOrderFamily";
@@ -179,33 +178,24 @@ export function ServiceOrderMobileCard({
           <Separator />
 
           <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
-            {/* Vista Previa */}
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onPreview(order)}
-              className="h-10 w-10 touch-target text-primary border-primary/50 hover:bg-primary/10"
-              title="Vista Previa"
-            >
-              <Eye className="h-5 w-5" />
-            </Button>
-
-            {/* Editar */}
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onEdit(order)}
-              disabled={!canModify || isDeleted}
-              className="h-10 w-10 touch-target text-indigo-600 border-indigo-600/50 hover:bg-indigo-100/80 disabled:opacity-50"
-              title="Editar"
-            >
-              <FilePenLine className="h-5 w-5" />
-            </Button>
-
-            <Button variant="outline" size="icon" onClick={() => onDownload(order)} disabled={isDownloadingId === order.id || isDeleted} className="h-10 w-10 shrink-0 touch-target text-green-600 border-green-600/50 hover:bg-green-50" title="Descargar Excel">{isDownloadingId === order.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileDown className="h-5 w-5" />}</Button>
-            {isCurrentUserAdmin && <Button variant="outline" size="icon" onClick={() => onPrint(order)} disabled={isPrintingPdfId === order.id || isDeleted} className="h-10 w-10 shrink-0 touch-target text-red-600 border-red-600/50 hover:bg-red-50" title="Imprimir PDF">{isPrintingPdfId === order.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Printer className="h-5 w-5" />}</Button>}
-            {order.hasLiquidation && order.data?.file && onViewLiquidation && <Button variant="outline" size="icon" onClick={() => onViewLiquidation(order.data.file)} className="h-10 w-10 shrink-0 touch-target text-cyan-600 border-cyan-500/50 hover:bg-cyan-50" title="Ver liquidación"><Receipt className="h-5 w-5" /></Button>}
-            {!isDeleted && <Button variant="outline" size="icon" onClick={() => onDelete(order)} disabled={!canDelete} className="h-10 w-10 shrink-0 touch-target text-destructive border-destructive/50 hover:bg-destructive/10" title="Eliminar orden"><Trash2 className="h-5 w-5" /></Button>}
+            <ServiceOrderActions
+              order={order}
+              size="md"
+              touchTarget
+              isAdmin={isCurrentUserAdmin}
+              canEdit={canModify}
+              canDelete={canDelete}
+              canAccessLiquidation={!!onViewLiquidation}
+              downloadingId={isDownloadingId}
+              printingId={isPrintingPdfId}
+              onPreview={onPreview}
+              onEdit={onEdit}
+              onDownload={onDownload}
+              onPrint={onPrint}
+              onViewLiquidation={onViewLiquidation}
+              onDelete={onDelete}
+              className="gap-1.5"
+            />
           </div>
         </CardContent>
       </Card>
@@ -257,44 +247,25 @@ export function ServiceOrderMobileCard({
               <Separator className="my-2" />
 
               <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => onPreview(child)}
-                  className="h-9 w-9 touch-target"
-                  title="Vista Previa"
-                >
-                  <Eye className="h-4 w-4" />
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => onEdit(child)}
-                  disabled={!canModifyChild || isChildDeleted}
-                  className="h-9 w-9 touch-target disabled:opacity-50"
-                  title="Editar"
-                >
-                  <FilePenLine className="h-4 w-4" />
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => onDownload(child)}
-                  disabled={isDownloadingId === child.id || isChildDeleted}
-                  className="h-9 w-9 touch-target disabled:opacity-50"
-                  title="Descargar Excel"
-                >
-                  {isDownloadingId === child.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FileDown className="h-4 w-4" />
-                  )}
-                </Button>
-
-                {isCurrentUserAdmin && <Button variant="outline" size="icon" onClick={() => onPrint(child)} disabled={isPrintingPdfId === child.id || isChildDeleted} className="h-9 w-9 shrink-0 touch-target text-red-600" title="Imprimir PDF">{isPrintingPdfId === child.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}</Button>}
-                {!isChildDeleted && canDelete && <Button variant="outline" size="icon" onClick={() => onDelete(child)} className="h-9 w-9 shrink-0 touch-target text-destructive border-destructive/50" title="Eliminar"><Trash2 className="h-4 w-4" /></Button>}
+                <ServiceOrderActions
+                  order={child}
+                  size="sm"
+                  subtle
+                  touchTarget
+                  isAdmin={isCurrentUserAdmin}
+                  canEdit={canModifyChild}
+                  canDelete={canDelete}
+                  canAccessLiquidation={false}
+                  downloadingId={isDownloadingId}
+                  printingId={isPrintingPdfId}
+                  onPreview={onPreview}
+                  onEdit={onEdit}
+                  onDownload={onDownload}
+                  onPrint={onPrint}
+                  onViewLiquidation={onViewLiquidation}
+                  onDelete={onDelete}
+                  className="gap-1.5"
+                />
               </div>
             </CardContent>
           </Card>

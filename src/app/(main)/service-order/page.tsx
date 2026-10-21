@@ -36,8 +36,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Trash2, FilePlus, ListOrdered, Eye, Printer, Search, FilePenLine, Bot, ShieldAlert, FileDown, ChevronDown, ChevronLeft, ChevronRight, Image, Split, User, Car, CheckCircle2, XCircle, RefreshCw, Database, ClipboardEdit, Loader2, ArrowUpDown, ArrowUp, ArrowDown, Receipt, Copy } from "lucide-react";
+import { ArrowLeft, Trash2, FilePlus, ListOrdered, Search, Bot, ShieldAlert, ChevronDown, ChevronLeft, ChevronRight, Split, User, Car, CheckCircle2, XCircle, RefreshCw, Database, ClipboardEdit, ArrowUpDown, ArrowUp, ArrowDown, Copy } from "lucide-react";
 import { LiquidationViewerModal } from "@/components/guide-liquidation/LiquidationViewerModal";
+import { ServiceOrderActions } from "@/components/service-order/ServiceOrderActions";
 import { PlaneSpinner } from "@/components/ui/plane-spinner";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -762,22 +763,25 @@ export default function ServiceOrderListPage() {
   }, 0);
   const isAllSelected = numInPage > 0 && numSelected === numInPage;
 
-  const renderOrderActions = (order: StoredServiceOrder) => {
-    const canEdit = !!currentUser;
-    const canDelete = !!currentUser;
-    const isDeleted = order.status === 'eliminado' || order.status === 'cancelado';
-
-    return (
-      <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
-        <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Ver orden" onClick={() => handlePreviewOrderClick(order)} className="h-9 w-9 text-primary border-primary/50 hover:bg-primary/10"><Eye className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>Vista previa (WhatsApp)</TooltipContent></Tooltip>
-        <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Editar orden" onClick={() => handleEditOrderClick(order)} disabled={!canEdit || isDeleted} className="h-9 w-9 text-indigo-600 border-indigo-600/50 hover:bg-indigo-100/80"><FilePenLine className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>Editar</TooltipContent></Tooltip>
-        {canAccessLiquidation && order.hasLiquidation && order.data?.file && <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Ver liquidación" onClick={() => setLiquidationViewerFile(order.data.file)} className="h-9 w-9 text-cyan-600 border-cyan-500/50 hover:bg-cyan-50"><Receipt className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>Ver liquidación</TooltipContent></Tooltip>}
-        <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Descargar Excel" onClick={() => handleDownloadExcel(order)} disabled={isDownloadingId === order.id || isDeleted} className="h-9 w-9 text-green-600 border-green-600/50 hover:bg-green-50">{isDownloadingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}</Button></TooltipTrigger><TooltipContent>Descargar Excel</TooltipContent></Tooltip>
-        {isCurrentUserAdmin && <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Imprimir PDF" onClick={() => handlePrintToPdf(order)} disabled={isPrintingPdfId === order.id || isDeleted} className="h-9 w-9 text-red-600 border-red-600/50 hover:bg-red-50">{isPrintingPdfId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}</Button></TooltipTrigger><TooltipContent>Imprimir PDF</TooltipContent></Tooltip>}
-        {!isDeleted && <Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon" aria-label="Eliminar orden" onClick={() => setOrderToDelete(order)} disabled={!canDelete} className="h-9 w-9 text-destructive border-destructive/50 hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent>Eliminar orden</TooltipContent></Tooltip>}
-      </div>
-    );
-  };
+  const renderOrderActions = (order: StoredServiceOrder) => (
+    <ServiceOrderActions
+      order={order}
+      size="sm"
+      withTooltips
+      isAdmin={isCurrentUserAdmin}
+      canEdit={!!currentUser}
+      canDelete={!!currentUser}
+      canAccessLiquidation={canAccessLiquidation}
+      downloadingId={isDownloadingId}
+      printingId={isPrintingPdfId}
+      onPreview={handlePreviewOrderClick}
+      onEdit={handleEditOrderClick}
+      onDownload={handleDownloadExcel}
+      onPrint={handlePrintToPdf}
+      onViewLiquidation={setLiquidationViewerFile}
+      onDelete={setOrderToDelete}
+    />
+  );
 
 
   if (authLoading || isLoading) {
@@ -1073,8 +1077,8 @@ export default function ServiceOrderListPage() {
                           </TableCell>
                           <TableCell className="border-r border-border/40">
                             <div className="flex items-center gap-1 flex-wrap">
-                              {displayedGuides.map(g => <Badge key={g} className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100"><User size={12} className="mr-1" />{shortPerson(g)}</Badge>)}
-                              {displayedDrivers.map(d => <Badge key={d} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100"><Car size={12} className="mr-1" />{shortPerson(d)}</Badge>)}
+                              {displayedGuides.map(g => <Badge key={g} className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} className="mr-1" />{shortPerson(g)}</Badge>)}
+                              {displayedDrivers.map(d => <Badge key={d} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} className="mr-1" />{shortPerson(d)}</Badge>)}
                             </div>
                           </TableCell>
                           <TableCell className="border-r border-border/40">{getStatusBadge(parent, childCount)}</TableCell>
@@ -1096,9 +1100,9 @@ export default function ServiceOrderListPage() {
                               </TableCell>
                               <TableCell className="border-r border-border/40">
                                 <div className="flex items-center gap-1 flex-wrap">
-                                  {isGuidePerspective && child.data.guia && <Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100"><User size={12} className="mr-1" />{shortPerson(child.data.guia)}</Badge>}
+                                  {isGuidePerspective && child.data.guia && <Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} className="mr-1" />{shortPerson(child.data.guia)}</Badge>}
                                   {isDriverPerspective && Array.from(new Set(child.data.services?.map(s => s.chofer).filter(Boolean))).map(c =>
-                                    <Badge key={c} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100"><Car size={12} className="mr-1" />{shortPerson(c as string)}</Badge>
+                                    <Badge key={c} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} className="mr-1" />{shortPerson(c as string)}</Badge>
                                   )}
                                 </div>
                               </TableCell>

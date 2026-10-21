@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Upload, Loader2, ArrowLeft, Search, CheckCircle2, XCircle, Eye, FileDown, Trash2, Files, RefreshCw, Database, FilePenLine } from "lucide-react";
+import { Upload, Loader2, ArrowLeft, Search, CheckCircle2, XCircle, Eye, FileSpreadsheet, Trash2, Files, RefreshCw, Database, FilePenLine } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -909,7 +909,7 @@ export default function GeneratorPage() {
                         {isDownloadingReportId === report.id ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
-                          <FileDown className="mr-2 h-4 w-4" />
+                          <FileSpreadsheet className="mr-2 h-4 w-4" />
                         )}
                         Descargar
                       </Button>

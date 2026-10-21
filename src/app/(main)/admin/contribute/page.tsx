@@ -414,10 +414,10 @@ export default function ContributeDataPage() {
                         {isEditing(item) ? (
                           <>
                             <Button variant="default" size="icon" title="Guardar Cambios" onClick={() => handleSaveEdit(id, type)}><Save className="h-4 w-4" /></Button>
-                            <Button variant="outline" size="icon" title="Cancelar" onClick={handleCancelEdit}><XCircle className="h-4 w-4" /></Button>
+                            <Button variant="outlineIcon" size="icon" title="Cancelar" onClick={handleCancelEdit}><XCircle className="h-4 w-4" /></Button>
                           </>
                         ) : (
-                          <Button variant="outline" size="icon" title={`Editar ${type.slice(0, -1)}`} onClick={() => handleEditClick(item, type)}><Edit className="h-4 w-4" /></Button>
+                          <Button variant="outlineIcon" size="icon" title={`Editar ${type.slice(0, -1)}`} onClick={() => handleEditClick(item, type)}><Edit className="h-4 w-4" /></Button>
                         )}
                         <AlertDialog>
                           <AlertDialogTrigger asChild>

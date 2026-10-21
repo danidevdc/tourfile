@@ -79,7 +79,8 @@ body {
 
     --border: 190 30% 90%; 
     --input: 190 30% 90%; /* Borde de input un poco más oscuro */
-    --ring: 187 79% 71%; /* #78e3f0 - usando el acento para los anillos */
+    --field-border: 190 18% 54%; /* 3.1:1 sobre blanco (WCAG 1.4.11) */
+    --ring: 187 79% 32%; /* 4.5:1 sobre blanco (WCAG 2.4.11) */
     
     --chart-1: 204 92% 55%;
     --chart-2: 187 79% 60%;
@@ -96,7 +97,7 @@ body {
     --sidebar-accent: 187 79% 71%;
     --sidebar-accent-foreground: 187 80% 20%;
     --sidebar-border: 190 30% 90%; 
-    --sidebar-ring: 187 79% 71%;
+    --sidebar-ring: 187 79% 32%;
   }
 
   .dark {
@@ -126,7 +127,8 @@ body {
 
     --border: 204 40% 25%;
     --input: 217 91% 18%; /* Azul oscuro elegante para inputs en dark theme */
-    --ring: 187 79% 65%; /* Usando el acento para los anillos */
+    --field-border: 204 35% 45%; /* 3.4:1 sobre el fondo oscuro */
+    --ring: 187 79% 65%; /* 10.7:1 sobre el fondo oscuro */
     
     --chart-1: 204 92% 60%;
     --chart-2: 187 79% 55%;

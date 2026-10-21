@@ -243,7 +243,7 @@ export default function DeletedOrdersPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setOrderToRestore(parent)}
-                                className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400"
+                                className="text-green-600 hover:text-green-700 hover:bg-green-500/15 dark:text-green-400 dark:hover:text-green-300"
                               >
                                 <RefreshCw className="h-4 w-4 mr-1" />
                                 Restaurar
