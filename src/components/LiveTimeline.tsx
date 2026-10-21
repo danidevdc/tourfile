@@ -357,12 +357,12 @@ export function LiveTimeline({ isActive = true }: LiveTimelineProps) {
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" onClick={goToPreviousDay} title="Día anterior" className="transition-all hover:scale-105"><ChevronLeft className="h-4 w-4" /></Button>
+              <Button variant="outlineIcon" size="icon" onClick={goToPreviousDay} title="Día anterior" className="transition-all hover:scale-105"><ChevronLeft className="h-4 w-4" /></Button>
               <Button variant="outline" onClick={goToToday} className="min-w-[140px]" disabled={isCenterToday}>{isCenterToday ? "Hoy" : `Ir a Hoy (${format(startOfDay(new Date()), 'dd MMM', { locale: es })})`}</Button>
-              <Button variant="outline" size="icon" onClick={goToNextDay} title="Día siguiente" className="transition-all hover:scale-105"><ChevronRight className="h-4 w-4" /></Button>
+              <Button variant="outlineIcon" size="icon" onClick={goToNextDay} title="Día siguiente" className="transition-all hover:scale-105"><ChevronRight className="h-4 w-4" /></Button>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" size="icon" onClick={toggleFullscreen} title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"} className="transition-all hover:scale-105">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
+              <Button variant="outlineIcon" size="icon" onClick={toggleFullscreen} title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"} className="transition-all hover:scale-105">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
               <div className="flex items-center gap-2 text-xs">
                 <Badge className="bg-green-500">En Curso</Badge>
                 <Badge className="bg-blue-500">Próximo</Badge>
@@ -466,8 +466,8 @@ export function LiveTimeline({ isActive = true }: LiveTimelineProps) {
                                 <div className="text-xs text-gray-700 truncate">{timeline.groupName}</div>
                               </>)}
                               <div className="mt-auto pb-1.5 flex flex-col gap-1 w-full">
-                                {segment.guide && (<Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 w-full justify-start truncate"><User size={12} className="mr-1 shrink-0"/>{shortPerson(segment.guide)}</Badge>)}
-                                {segment.driver && (<Badge className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 w-full justify-start truncate"><Car size={12} className="mr-1 shrink-0"/>{shortPerson(segment.driver)}</Badge>)}
+                                {segment.guide && (<Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 w-full justify-start truncate"><User size={12} className="mr-1 shrink-0"/>{shortPerson(segment.guide)}</Badge>)}
+                                {segment.driver && (<Badge className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50 w-full justify-start truncate"><Car size={12} className="mr-1 shrink-0"/>{shortPerson(segment.driver)}</Badge>)}
                               </div>
                             </div>
                           </div>

@@ -207,13 +207,13 @@ function PrintableView({ order, onClose, showCopyButton, onStatusUpdate }: { ord
           </DialogHeader>
 
           <div className="flex items-center justify-center gap-2 border-b border-slate-200/80 bg-white/80 px-3 py-2.5 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/80 md:hidden">
-            <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-lg shadow-sm" aria-label="Alejar" onClick={() => setZoom(current => Math.max(0.2, current - 0.1))} disabled={zoom <= 0.2}>
+            <Button type="button" variant="outlineIcon" size="icon" className="h-9 w-9 rounded-lg shadow-sm" aria-label="Alejar" onClick={() => setZoom(current => Math.max(0.2, current - 0.1))} disabled={zoom <= 0.2}>
               <Minus className="h-4 w-4" />
             </Button>
             <Button type="button" variant="outline" size="sm" className="min-w-32 rounded-lg border-slate-300 bg-white font-medium shadow-sm dark:border-slate-700 dark:bg-slate-900" onClick={() => setZoom(fitZoom)}>
               <Scan className="h-4 w-4" /> Ajustar {Math.round(zoom * 100)}%
             </Button>
-            <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-lg shadow-sm" aria-label="Acercar" onClick={() => setZoom(current => Math.min(1.5, current + 0.1))} disabled={zoom >= 1.5}>
+            <Button type="button" variant="outlineIcon" size="icon" className="h-9 w-9 rounded-lg shadow-sm" aria-label="Acercar" onClick={() => setZoom(current => Math.min(1.5, current + 0.1))} disabled={zoom >= 1.5}>
               <Plus className="h-4 w-4" />
             </Button>
           </div>

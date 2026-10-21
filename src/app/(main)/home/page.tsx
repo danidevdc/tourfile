@@ -276,7 +276,7 @@ export default function HomePage() {
                 <Calendar className="h-6 w-6 text-indigo-500" />
                 <h2 className="text-xl font-bold text-primary">Timeline de Órdenes de Servicio</h2>
               </div>
-              <Button onClick={() => setIsTimelineActive(false)} variant="outline" size="sm" className="gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50">
+              <Button onClick={() => setIsTimelineActive(false)} variant="outline" size="sm" className="gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-500/15 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-500/20">
                 <ArrowLeft className="h-4 w-4" />
                 Cerrar y volver al menú
               </Button>

@@ -40,6 +40,27 @@ This opens a browser-based test runner where you can:
 - Filter tests by name
 - Watch files for changes and re-run tests automatically
 
+### Visual smoke tests (Playwright)
+
+They check that public screens and the component harness render without
+horizontal overflow in both light and dark themes, and that hovering the
+order actions **does not** change the semantic icon color (the aqua/teal
+regression).
+
+```bash
+npm run test:e2e        # headless
+npm run test:e2e:ui     # interactive mode
+```
+
+Install the browser once:
+
+```bash
+npx playwright install chromium
+```
+
+Screenshots are written to `test-results/` (git-ignored). The visual harness
+lives at `/dev/ui-kit` and is only available outside production.
+
 ---
 
 ## How Tests Run on Git Push
