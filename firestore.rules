@@ -99,6 +99,12 @@ service cloud.firestore {
       allow read: if isAuth();
       allow write: if isAdmin();
     }
+    // One-time marker for the orderMonthKey backfill. The timeline reads it to
+    // know whether it can query by month instead of downloading every order.
+    match /appConfig/orderMonthBackfill {
+      allow read: if isAuth();
+      allow create, update: if isAuth();
+    }
     match /appConfig/{docId} {
       allow read: if isAuth();
       allow write: if isAuth() && (docId == 'masterDataVersion' || isAdmin());
@@ -139,14 +145,16 @@ service cloud.firestore {
 
     // --- Service Orders ---
     // Any authenticated user can read and create orders.
-    // Update: owner, admin, intermediate, OR any auth user updating only the hasLiquidation flag.
+    // Update: owner, admin, intermediate, OR any auth user updating only the hasLiquidation flag or the orderMonthKey backfill field.
     // Delete: owner, admin, or intermediate only.
     match /serviceOrders/{orderId} {
       allow read, create: if isAuth();
       allow update: if isAuth() && (
         isOwner(resource.data.createdBy) || isAdmin() || isIntermediateUser() ||
         // Allow any authenticated user to set hasLiquidation flag (set by saveLiquidation)
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasLiquidation'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasLiquidation']) ||
+        // Allow the automatic one-time migration to fill the timeline month index.
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderMonthKey'])
       );
       allow delete: if isAuth() && (isOwner(resource.data.createdBy) || isAdmin() || isIntermediateUser());
     }

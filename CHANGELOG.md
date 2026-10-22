@@ -7,6 +7,28 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [Unreleased]
+
+## [3.6.0] - 2026-10-22
+
+### Timeline de Órdenes 2.0
+
+- Motor puro y testeado (`orderTimeline`) para construir filas, segmentos, rangos y marcador de hora sin recálculos por render.
+- Rediseño con rail de orden/grupo, cabecera de días con carga diaria, búsqueda por file/grupo/guía/chofer y filtros por estado.
+- Barras de servicio con guía compacta (conservando el prefijo CONT), chofer debajo y badge `×N` con los pax de la orden después de los tags.
+- Nueva ruta dedicada `/timeline` (protegida por el módulo `timeline`) y acceso directo desde el menú principal, sin overlay sobre `/home`.
+- Las filas se ordenan por estado: en curso primero, luego próximas y al final las completadas; dentro de cada grupo, por fecha.
+- Los contadores y filtros usan el mes visible según la fecha del nombre `ODS_..._<MES>_<AÑO>`, no la fecha de creación en Firestore; el filtro principal muestra «Todas &lt;Mes&gt;».
+- La ruta `/timeline` muestra un solo título principal, con breadcrumb y botón de volver.
+- Navegación por teclado (`←`, `→`, `Inicio`) y scroll inteligente a la orden relevante.
+- El marcador de «ahora» solo aparece cuando la fecha actual está dentro del rango visible.
+- Se corrigió el agrupado de órdenes sin file, el solapamiento de guías por día y el cálculo de scroll con filtros activos.
+- Nuevo arnés visual del timeline en `/dev/ui-kit` con datos simulados.
+- El timeline ahora guarda `orderMonthKey` (`YYYY-MM`) en cada orden y consulta solo el mes visible, en lugar de descargar todo el catálogo. La migración de órdenes existentes se ejecuta una sola vez y se marca en `appConfig/orderMonthBackfill`; después, una pestaña nueva cuesta ~1 lectura del marcador + las órdenes del mes, y los refrescos sin cambios no vuelven a descargar órdenes (solo pagan el mínimo de 1 lectura por consulta de Firestore).
+- Se agregó un cache mensual con sincronización incremental y respaldo a la carga completa si la migración o la consulta mensual no están disponibles.
+
+---
+
 ## [3.5.0] - 2026-09-25
 
 ### Duplicación de órdenes

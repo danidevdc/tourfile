@@ -1,4 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// Keep this suite independent from the local Firebase environment. The cache
+// utilities are designed to handle a missing Firestore instance gracefully.
+vi.mock('@/lib/firebase', () => ({ db: null, auth: null }));
+
 import { clearMasterDataCache, checkForMasterDataUpdates } from '@/lib/serviceOrderService';
 
 describe('Master data cache utilities', () => {

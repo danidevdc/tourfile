@@ -13,6 +13,7 @@ import { logger } from '@/lib/logger';
 const PUBLIC_PATHS = ["/login", "/register", "/forgot-password"];
 const MODULE_PROTECTED_PATHS: { prefix: string; module: AppModule }[] = [
   { prefix: "/guide-liquidation", module: "liquidacion" },
+  { prefix: "/timeline", module: "timeline" },
 ];
 
 export default function MainAppLayout({
