@@ -9,6 +9,7 @@ import {
     addDoc,
     getDocs,
     getDoc,
+    setDoc,
     updateDoc,
     deleteDoc,
     serverTimestamp,
@@ -25,11 +26,22 @@ import {
 import { type ServiceOrderData } from './serviceOrderGenerator';
 import { formatOrderName, parseDateDDMMYYYY } from './formatters';
 import { childNameFrom, getBaseName } from './serviceOrderFamily';
+import { getOrderMonthKey } from './orderMonth';
 import { logger } from './logger';
 
 // --- Caching Configuration for Search/Timeline ---
 const SEARCH_CACHE_KEY = 'tourfile_orders_cache';
 const SEARCH_SYNC_KEY = 'tourfile_orders_last_sync';
+
+// --- Month-scoped Timeline Cache ---
+// The timeline only needs the orders whose ODS name belongs to the visible
+// month. Each month keeps its own cache + delta cursor in sessionStorage.
+const MONTH_CACHE_PREFIX = 'tourfile_orders_month_';
+const MONTH_SYNC_PREFIX = 'tourfile_orders_month_sync_';
+
+// One-time migration marker for orders created before `orderMonthKey` existed.
+const ORDER_MONTH_BACKFILL_DOC = 'orderMonthBackfill';
+const ORDER_MONTH_BACKFILL_STORAGE_KEY = 'tourfile_order_month_backfill_v1';
 
 // Lock mechanism to prevent duplicate saves from concurrent edits
 const saveLocks = new Set<string>();
@@ -50,6 +62,12 @@ export type OrderStatus = 'creado' | 'editado' | 'enviado' | 'eliminado' | 'exce
 export interface StoredServiceOrder {
     id: string;
     orderName: string;
+    /**
+     * Month encoded in `orderName` (`YYYY-MM`). Stored as a top-level field so
+     * the timeline can query one month at a time instead of downloading the
+     * whole catalog. `null` means the name had no recognizable month.
+     */
+    orderMonthKey?: string | null;
     createdBy: string;
     createdAt: Date;
     updatedAt?: Date;
@@ -170,6 +188,7 @@ export async function saveServiceOrder(orderData: ServiceOrderData, createdByEma
 
     const newOrderPayload: any = {
         orderName: finalOrderName,
+        orderMonthKey: getOrderMonthKey(finalOrderName),
         createdBy: createdByEmail,
         data: orderData,
         status: 'creado',
@@ -237,10 +256,12 @@ function addTbaChildOrder(
         isSplitSeparated: false,
         isSplitDuplicated: false,
     } as ServiceOrderData;
+    const childOrderName = tbaChildName(parentBaseName);
 
     batch.set(doc(collection(db!, 'serviceOrders')), {
         data: childDataPayload,
-        orderName: tbaChildName(parentBaseName),
+        orderName: childOrderName,
+        orderMonthKey: getOrderMonthKey(childOrderName),
         allResponsibles: extractAllResponsibles(childDataPayload),
         splitFrom: parentId,
         createdBy: meta.createdBy,
@@ -265,6 +286,7 @@ export async function saveServiceOrderInSplitMode(orderData: ServiceOrderData, c
 
     const batch = writeBatch(db);
     const parentBaseName = formatOrderName(getFirstDateFromServices(orderData.services), orderData.file);
+    const orderMonthKey = getOrderMonthKey(parentBaseName);
 
     // Create parent order marked as split
     const parentRef = doc(collection(db, 'serviceOrders'));
@@ -272,6 +294,7 @@ export async function saveServiceOrderInSplitMode(orderData: ServiceOrderData, c
 
     batch.set(parentRef, {
         orderName: parentBaseName,
+        orderMonthKey,
         createdBy: createdByEmail,
         data: { ...orderData, isSplitParent: true, isSplitSeparated: true },
         status: 'creado',
@@ -286,6 +309,7 @@ export async function saveServiceOrderInSplitMode(orderData: ServiceOrderData, c
     batch.set(guideChildRef, {
         data: { ...orderData, isSplitSeparated: true },
         orderName: guideChildName,
+        orderMonthKey,
         splitFrom: parentId,
         createdBy: createdByEmail,
         createdAt: serverTimestamp(),
@@ -302,6 +326,7 @@ export async function saveServiceOrderInSplitMode(orderData: ServiceOrderData, c
     batch.set(driverChildRef, {
         data: { ...orderData, isSplitSeparated: true },
         orderName: driverChildName,
+        orderMonthKey,
         splitFrom: parentId,
         createdBy: createdByEmail,
         createdAt: serverTimestamp(),
@@ -347,6 +372,7 @@ export async function saveServiceOrderDuplicated(
 
     const batch = writeBatch(db);
     const parentBaseName = formatOrderName(getFirstDateFromServices(orderData.services), orderData.file);
+    const orderMonthKey = getOrderMonthKey(parentBaseName);
     const guidesString = guides.join(', ');
 
     // Padre marcado como familia duplicada
@@ -354,6 +380,7 @@ export async function saveServiceOrderDuplicated(
     const parentId = parentRef.id;
     batch.set(parentRef, {
         orderName: parentBaseName,
+        orderMonthKey,
         createdBy: createdByEmail,
         data: { ...orderData, isSplitParent: true, isSplitSeparated: true, isSplitDuplicated: true, splitResponsibles: { guides, drivers } },
         status: 'creado',
@@ -370,6 +397,7 @@ export async function saveServiceOrderDuplicated(
         batch.set(doc(collection(db, 'serviceOrders')), {
             data: childDataPayload,
             orderName: childNameFrom(parentBaseName, guide, null),
+            orderMonthKey,
             allResponsibles: extractAllResponsibles(childDataPayload),
             splitFrom: parentId,
             createdBy: createdByEmail,
@@ -386,6 +414,7 @@ export async function saveServiceOrderDuplicated(
         batch.set(doc(collection(db, 'serviceOrders')), {
             data: childDataPayload,
             orderName: childNameFrom(parentBaseName, null, driver),
+            orderMonthKey,
             allResponsibles: extractAllResponsibles(orderData),
             splitFrom: parentId,
             createdBy: createdByEmail,
@@ -407,6 +436,7 @@ export async function saveServiceOrderWithSplit(orderData: ServiceOrderData, cre
 
     const batch = writeBatch(db);
     const parentBaseName = formatOrderName(getFirstDateFromServices(orderData.services), orderData.file);
+    const orderMonthKey = getOrderMonthKey(parentBaseName);
 
     // Analyze service distribution
     const guideServiceMap = new Map<string, any[]>();
@@ -438,6 +468,7 @@ export async function saveServiceOrderWithSplit(orderData: ServiceOrderData, cre
         // No split needed, create a single order
         const newOrderPayload: any = {
             orderName: parentBaseName,
+            orderMonthKey,
             createdBy: createdByEmail,
             data: orderData,
             status: 'creado',
@@ -456,6 +487,7 @@ export async function saveServiceOrderWithSplit(orderData: ServiceOrderData, cre
         // Create parent order marked as split and root
         batch.set(parentRef, {
             orderName: parentBaseName,
+            orderMonthKey,
             createdBy: createdByEmail,
             data: { ...orderData, isSplitParent: true },
             status: 'creado',
@@ -473,6 +505,7 @@ export async function saveServiceOrderWithSplit(orderData: ServiceOrderData, cre
             batch.set(childRef, {
                 data: childDataPayload,
                 orderName: childName,
+                orderMonthKey,
                 allResponsibles: extractAllResponsibles(childDataPayload),
                 splitFrom: parentId,
                 createdBy: createdByEmail,
@@ -497,6 +530,7 @@ export async function saveServiceOrderWithSplit(orderData: ServiceOrderData, cre
             batch.set(childRef, {
                 data: childDataPayload,
                 orderName: childName,
+                orderMonthKey,
                 allResponsibles: extractAllResponsibles(childDataPayload),
                 splitFrom: parentId,
                 createdBy: createdByEmail,
@@ -557,6 +591,7 @@ async function _performSaveEditedServiceOrder(
 
     // --- NEW LOGIC: Check if we are editing a child or a parent ---
     const isEditingChild = !!originalOrder.splitFrom;
+    const originalMonthKey = originalOrder.orderMonthKey ?? getOrderMonthKey(originalOrder.orderName);
 
     if (isEditingChild) {
         // --- CASE 1: Editing a child order ---
@@ -564,6 +599,7 @@ async function _performSaveEditedServiceOrder(
         const childRef = doc(db, 'serviceOrders', originalOrder.id);
         await updateDoc(childRef, {
             data: updatedData,
+            orderMonthKey: originalMonthKey,
             allResponsibles: extractAllResponsibles(updatedData),
             status: 'editado',
             updatedAt: serverTimestamp()
@@ -627,6 +663,7 @@ async function _performSaveEditedServiceOrder(
                 // Sin responsibles que duplicar: la orden queda como una sola.
                 batch.update(parentRef, {
                     data: { ...updatedData, isSplitParent: false, isSplitSeparated: false, isSplitDuplicated: false, splitResponsibles: null },
+                    orderMonthKey: originalMonthKey,
                     allResponsibles: extractAllResponsibles(updatedData),
                     status: 'editado',
                     updatedAt: serverTimestamp()
@@ -641,6 +678,7 @@ async function _performSaveEditedServiceOrder(
                     batch.set(doc(collection(db, 'serviceOrders')), {
                         data: guideChildData,
                         orderName: childNameFrom(parentBaseName, guide, null),
+                        orderMonthKey: originalMonthKey,
                         allResponsibles: extractAllResponsibles(guideChildData),
                         splitFrom: parentId,
                         createdBy: originalOrder.createdBy,
@@ -657,6 +695,7 @@ async function _performSaveEditedServiceOrder(
                     batch.set(doc(collection(db, 'serviceOrders')), {
                         data: driverChildData,
                         orderName: childNameFrom(parentBaseName, null, driver),
+                        orderMonthKey: originalMonthKey,
                         allResponsibles: extractAllResponsibles(updatedData),
                         splitFrom: parentId,
                         createdBy: originalOrder.createdBy,
@@ -669,6 +708,7 @@ async function _performSaveEditedServiceOrder(
                 const parentData = { ...updatedData, isSplitParent: true, isSplitSeparated: true, isSplitDuplicated: true, splitResponsibles: { guides, drivers } };
                 batch.update(parentRef, {
                     data: parentData,
+                    orderMonthKey: originalMonthKey,
                     allResponsibles: extractAllResponsibles(parentData),
                     status: 'editado',
                     updatedAt: serverTimestamp()
@@ -678,6 +718,7 @@ async function _performSaveEditedServiceOrder(
             // If no split is needed, just update the main order and ensure it's not marked as a split parent.
             batch.update(parentRef, {
                 data: { ...updatedData, isSplitParent: false, isSplitSeparated: false, isSplitDuplicated: false, splitResponsibles: null }, // Explicitly set flags to false
+                orderMonthKey: originalMonthKey,
                 allResponsibles: extractAllResponsibles(updatedData),
                 status: 'editado',
                 updatedAt: serverTimestamp()
@@ -695,6 +736,7 @@ async function _performSaveEditedServiceOrder(
             batch.set(guideChildRef, {
                 data: guideChildData,
                 orderName: guideChildName,
+                orderMonthKey: originalMonthKey,
                 allResponsibles: extractAllResponsibles(guideChildData),
                 splitFrom: parentId,
                 createdBy: originalOrder.createdBy,
@@ -710,6 +752,7 @@ async function _performSaveEditedServiceOrder(
             batch.set(driverChildRef, {
                 data: driverChildData,
                 orderName: driverChildName,
+                orderMonthKey: originalMonthKey,
                 allResponsibles: extractAllResponsibles(driverChildData),
                 splitFrom: parentId,
                 createdBy: originalOrder.createdBy,
@@ -722,6 +765,7 @@ async function _performSaveEditedServiceOrder(
             const parentData = { ...updatedData, isSplitParent: true, isSplitSeparated: true, isSplitDuplicated: false, splitResponsibles: null };
             batch.update(parentRef, {
                 data: parentData,
+                orderMonthKey: originalMonthKey,
                 allResponsibles: extractAllResponsibles(parentData),
                 status: 'editado',
                 updatedAt: serverTimestamp()
@@ -736,6 +780,7 @@ async function _performSaveEditedServiceOrder(
                 batch.set(newDocRef, {
                     data: childDataPayload,
                     orderName: childName,
+                    orderMonthKey: originalMonthKey,
                     allResponsibles: extractAllResponsibles(childDataPayload),
                     splitFrom: parentId,
                     createdBy: originalOrder.createdBy,
@@ -759,6 +804,7 @@ async function _performSaveEditedServiceOrder(
                 batch.set(newDocRef, {
                     data: childDataPayload,
                     orderName: childName,
+                    orderMonthKey: originalMonthKey,
                     allResponsibles: extractAllResponsibles(childDataPayload),
                     splitFrom: parentId,
                     createdBy: originalOrder.createdBy,
@@ -778,6 +824,7 @@ async function _performSaveEditedServiceOrder(
             const parentData = { ...updatedData, isSplitParent: true, isSplitSeparated: false, isSplitDuplicated: false, splitResponsibles: null };
             batch.update(parentRef, {
                 data: parentData, // Set the flag on the parent's data
+                orderMonthKey: originalMonthKey,
                 allResponsibles: extractAllResponsibles(parentData),
                 status: 'editado',
                 updatedAt: serverTimestamp()
@@ -824,6 +871,330 @@ export async function unmarkOrdersWithLiquidation(orderIds: string[]): Promise<v
     }
     await batch.commit();
     clearServiceOrdersSearchCache();
+}
+
+type OrderDocumentData = Record<string, unknown> & {
+    createdAt?: Timestamp | Date | number | string;
+    updatedAt?: Timestamp | Date | number | string;
+    status?: StoredServiceOrder['status'];
+};
+
+function mapOrderDocument(docSnap: { id: string; data: () => OrderDocumentData }): StoredServiceOrder {
+    const data = docSnap.data();
+    const createdAt = data.createdAt instanceof Timestamp
+        ? data.createdAt.toDate()
+        : data.createdAt
+            ? new Date(data.createdAt)
+            : new Date();
+    const updatedAt = data.updatedAt instanceof Timestamp
+        ? data.updatedAt.toDate()
+        : data.updatedAt
+            ? new Date(data.updatedAt)
+            : undefined;
+
+    return {
+        ...data,
+        id: docSnap.id,
+        createdAt,
+        updatedAt,
+        status: data.status || 'creado',
+    } as StoredServiceOrder;
+}
+
+function sortOrdersByCreatedAtDesc(a: StoredServiceOrder, b: StoredServiceOrder): number {
+    return b.createdAt.getTime() - a.createdAt.getTime();
+}
+
+function serializeOrderForCache(order: StoredServiceOrder): Record<string, unknown> {
+    return {
+        ...order,
+        createdAt: order.createdAt.getTime(),
+        updatedAt: order.updatedAt ? order.updatedAt.getTime() : undefined,
+    };
+}
+
+function deserializeOrderFromCache(raw: Record<string, unknown>): StoredServiceOrder {
+    const createdAt = typeof raw.createdAt === 'number' || typeof raw.createdAt === 'string'
+        ? new Date(raw.createdAt)
+        : new Date();
+    const updatedAt = typeof raw.updatedAt === 'number' || typeof raw.updatedAt === 'string'
+        ? new Date(raw.updatedAt)
+        : undefined;
+
+    return {
+        ...raw,
+        createdAt,
+        updatedAt,
+    } as StoredServiceOrder;
+}
+
+function readOrderMonthBackfillFlag(): boolean {
+    try {
+        return typeof window !== 'undefined'
+            && localStorage.getItem(ORDER_MONTH_BACKFILL_STORAGE_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function writeOrderMonthBackfillFlag(): void {
+    try {
+        if (typeof window !== 'undefined') {
+            localStorage.setItem(ORDER_MONTH_BACKFILL_STORAGE_KEY, '1');
+        }
+    } catch {
+        // Storage can be unavailable in private mode; the Firestore marker still works.
+    }
+}
+
+function readMonthCache(monthKey: string): { orders: StoredServiceOrder[]; lastSync: number } | null {
+    if (typeof window === 'undefined') return null;
+
+    try {
+        const raw = sessionStorage.getItem(`${MONTH_CACHE_PREFIX}${monthKey}`);
+        const rawSync = sessionStorage.getItem(`${MONTH_SYNC_PREFIX}${monthKey}`);
+        if (raw === null || rawSync === null) return null;
+
+        const parsed = JSON.parse(raw);
+        const lastSync = Number.parseInt(rawSync, 10);
+        if (!Array.isArray(parsed) || !Number.isFinite(lastSync) || lastSync <= 0) return null;
+
+        return {
+            orders: parsed.map(deserializeOrderFromCache),
+            lastSync,
+        };
+    } catch (error) {
+        logger.warn('No se pudo leer el cache mensual de órdenes.', error);
+        return null;
+    }
+}
+
+function writeMonthCache(
+    monthKey: string,
+    orders: StoredServiceOrder[],
+    syncedAt: number = Date.now(),
+): void {
+    if (typeof window === 'undefined') return;
+
+    try {
+        sessionStorage.setItem(
+            `${MONTH_CACHE_PREFIX}${monthKey}`,
+            JSON.stringify(orders.map(serializeOrderForCache)),
+        );
+        sessionStorage.setItem(`${MONTH_SYNC_PREFIX}${monthKey}`, syncedAt.toString());
+    } catch (error) {
+        logger.warn('No se pudo guardar el cache mensual de órdenes.', error);
+    }
+}
+
+function filterOrdersByMonth(orders: StoredServiceOrder[], monthKey: string): StoredServiceOrder[] {
+    return orders
+        .filter((order) => (order.orderMonthKey ?? getOrderMonthKey(order.orderName)) === monthKey)
+        .sort(sortOrdersByCreatedAtDesc);
+}
+
+let orderMonthBackfillPromise: Promise<StoredServiceOrder[]> | null = null;
+let orderMonthBackfillDone = false;
+
+async function isOrderMonthBackfillComplete(): Promise<boolean> {
+    if (readOrderMonthBackfillFlag()) return true;
+    if (!db) return false;
+
+    try {
+        const snapshot = await getDoc(doc(db, 'appConfig', ORDER_MONTH_BACKFILL_DOC));
+        const completed = snapshot.exists() && snapshot.data()?.completed === true;
+        if (completed) writeOrderMonthBackfillFlag();
+        return completed;
+    } catch (error) {
+        logger.warn('No se pudo leer el marcador de migración de orderMonthKey.', error);
+        return false;
+    }
+}
+
+async function markOrderMonthBackfillComplete(total: number, updated: number): Promise<void> {
+    // Mark the browser first so a missing/unavailable marker document does not
+    // force the same full download again in this browser.
+    writeOrderMonthBackfillFlag();
+    if (!db) return;
+
+    try {
+        await setDoc(doc(db, 'appConfig', ORDER_MONTH_BACKFILL_DOC), {
+            completed: true,
+            completedAt: serverTimestamp(),
+            total,
+            updated,
+            version: 1,
+        }, { merge: true });
+    } catch (error) {
+        logger.warn('No se pudo guardar el marcador global de orderMonthKey.', error);
+    }
+}
+
+/**
+ * Writes `orderMonthKey` on existing orders that were created before the
+ * field existed. Only updates that one field, so it works with the minimal
+ * Firestore rule that allows authenticated users to backfill this metadata.
+ */
+export async function backfillOrderMonthKeys(orders: StoredServiceOrder[]): Promise<number> {
+    if (!db) return 0;
+
+    const pending = orders.filter((order) => order.orderMonthKey === undefined);
+    let updated = 0;
+
+    for (let index = 0; index < pending.length; index += 450) {
+        const batch = writeBatch(db);
+        pending.slice(index, index + 450).forEach((order) => {
+            batch.update(doc(db!, 'serviceOrders', order.id), {
+                orderMonthKey: getOrderMonthKey(order.orderName),
+            });
+            updated += 1;
+        });
+        await batch.commit();
+    }
+
+    return updated;
+}
+
+/**
+ * Ensures legacy orders have `orderMonthKey`.
+ *
+ * Returns the full catalog only when it had to perform the one-time migration;
+ * callers can use that result for the first render and avoid a second query.
+ */
+async function ensureOrderMonthBackfill(): Promise<StoredServiceOrder[] | null> {
+    if (orderMonthBackfillDone) return null;
+    if (await isOrderMonthBackfillComplete()) {
+        orderMonthBackfillDone = true;
+        return null;
+    }
+    if (orderMonthBackfillPromise) return orderMonthBackfillPromise;
+
+    const promise = (async () => {
+        const orders = await getAllServiceOrders();
+        const updated = await backfillOrderMonthKeys(orders);
+        await markOrderMonthBackfillComplete(orders.length, updated);
+        orderMonthBackfillDone = true;
+        logger.debug(`🏷️ orderMonthKey migrado en ${updated} órdenes (${orders.length} revisadas).`);
+        return orders;
+    })();
+
+    orderMonthBackfillPromise = promise;
+    try {
+        return await promise;
+    } finally {
+        orderMonthBackfillPromise = null;
+    }
+}
+
+async function fetchOrdersByMonthKey(monthKey: string): Promise<StoredServiceOrder[]> {
+    if (!db) throw new Error("Firestore not initialized.");
+
+    const q = query(
+        collection(db, 'serviceOrders'),
+        where('orderMonthKey', '==', monthKey),
+        limit(3000),
+    );
+    const snapshot = await getDocs(q);
+    const billedReads = Math.max(1, snapshot.size);
+
+    logger.debug(`📅 Timeline ${monthKey}: ${snapshot.size} órdenes descargadas (~${billedReads} reads).`);
+    return snapshot.docs.map(mapOrderDocument).sort(sortOrdersByCreatedAtDesc);
+}
+
+async function syncOrdersByMonth(
+    monthKey: string,
+    cachedOrders: StoredServiceOrder[],
+    lastSyncTimestamp: number,
+): Promise<StoredServiceOrder[]> {
+    if (!db) throw new Error("Firestore not initialized.");
+
+    // The same delta strategy as getAllServiceOrders: zero reads when nothing
+    // changed, and only the changed documents when there is activity.
+    const q = query(
+        collection(db, 'serviceOrders'),
+        where('updatedAt', '>', Timestamp.fromMillis(lastSyncTimestamp - 5000)),
+        orderBy('updatedAt', 'desc'),
+    );
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+        // Firestore still bills the query minimum (1 read), but no order
+        // documents are downloaded and the month cache stays intact.
+        logger.debug(`✅ Timeline ${monthKey} al día. Sin órdenes nuevas (solo mínimo de consulta).`);
+        return cachedOrders;
+    }
+
+    const merged = new Map(cachedOrders.map((order) => [order.id, order]));
+
+    snapshot.docs.forEach((docSnap) => {
+        const order = mapOrderDocument(docSnap);
+        const effectiveMonth = order.orderMonthKey ?? getOrderMonthKey(order.orderName);
+
+        if (effectiveMonth === monthKey) {
+            merged.set(order.id, { ...order, orderMonthKey: effectiveMonth });
+        } else {
+            // The order was deleted, moved to another month or changed its name.
+            merged.delete(order.id);
+        }
+    });
+
+    const updatedOrders = Array.from(merged.values()).sort(sortOrdersByCreatedAtDesc);
+    const billedReads = Math.max(1, snapshot.size);
+    logger.debug(`📅 Timeline ${monthKey}: ${snapshot.size} cambios sincronizados (~${billedReads} reads).`);
+    writeMonthCache(monthKey, updatedOrders);
+    return updatedOrders;
+}
+
+/**
+ * Loads only the orders whose ODS name belongs to `monthKey` (`YYYY-MM`).
+ *
+ * First call per month downloads that month (not the whole catalog). Later
+ * calls reuse the session cache and only query documents changed since the
+ * previous sync, so idle refreshes only pay Firestore's query minimum (1 read)
+ * instead of downloading every order again.
+ */
+export async function getServiceOrdersByMonth(monthKey: string): Promise<StoredServiceOrder[]> {
+    if (!db) throw new Error("Firestore not initialized.");
+
+    // Use the time before the first read as the delta cursor. If an order is
+    // created while the first download/backfill is running, the next refresh
+    // still sees it instead of skipping it until the next full load.
+    const syncStartedAt = Date.now();
+    const cached = readMonthCache(monthKey);
+    if (cached) {
+        try {
+            return await syncOrdersByMonth(monthKey, cached.orders, cached.lastSync);
+        } catch (error) {
+            logger.error(`Error sincronizando el mes ${monthKey}; se usa el cache local.`, error);
+            return cached.orders;
+        }
+    }
+
+    let backfillOrders: StoredServiceOrder[] | null = null;
+    try {
+        backfillOrders = await ensureOrderMonthBackfill();
+    } catch (error) {
+        logger.error('No se pudo migrar orderMonthKey; se usará la carga completa como respaldo.', error);
+        backfillOrders = await getAllServiceOrders();
+    }
+
+    if (backfillOrders) {
+        const monthOrders = filterOrdersByMonth(backfillOrders, monthKey);
+        writeMonthCache(monthKey, monthOrders, syncStartedAt);
+        return monthOrders;
+    }
+
+    try {
+        const monthOrders = await fetchOrdersByMonthKey(monthKey);
+        writeMonthCache(monthKey, monthOrders, syncStartedAt);
+        return monthOrders;
+    } catch (error) {
+        logger.error(`Error cargando las órdenes del mes ${monthKey}; se usará la carga completa como respaldo.`, error);
+        const allOrders = await getAllServiceOrders();
+        const monthOrders = filterOrdersByMonth(allOrders, monthKey);
+        writeMonthCache(monthKey, monthOrders, syncStartedAt);
+        return monthOrders;
+    }
 }
 
 /**

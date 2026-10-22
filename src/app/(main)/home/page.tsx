@@ -4,12 +4,11 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { FileSpreadsheet, ArrowRight, ArrowLeft, ClipboardList, Settings, Plane, Database, Calendar, CheckCircle2, XCircle, RefreshCw, Wallet } from "lucide-react";
+import { FileSpreadsheet, ArrowRight, ClipboardList, Settings, Plane, Database, Calendar, CheckCircle2, XCircle, RefreshCw, Wallet } from "lucide-react";
 import { useAuth, type AppModule } from "@/hooks/useAuth";
 import { version } from '../../../../package.json';
 import { useEffect, useState } from "react";
 import { checkDatabaseConnection } from "@/lib/dbConnectionCheck";
-import { LiveTimeline } from "@/components/LiveTimeline";
 import { MonthlyDownloadModal } from "@/components/service-order/MonthlyDownloadModal";
 import { checkForMasterDataUpdates } from "@/lib/serviceOrderService";
 
@@ -64,7 +63,6 @@ function WelcomeDisplay() {
 
 export default function HomePage() {
   const { isCurrentUserAdmin, isLoading: authLoading, isAuthenticated, currentUser } = useAuth();
-  const [isTimelineActive, setIsTimelineActive] = useState(false);
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
   const [isCheckingConnection, setIsCheckingConnection] = useState(false);
@@ -241,13 +239,15 @@ export default function HomePage() {
             )}
 
             {hasModule('timeline') && (
-              <Button variant="outline" onClick={() => setIsTimelineActive(true)} className="w-full h-auto min-h-[80px] py-5 sm:py-6 mobile-text-lg flex flex-row items-center justify-start shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl px-6 sm:px-8 group border-indigo-500/20 text-indigo-600 dark:text-indigo-400 hover:bg-transparent hover:text-indigo-600 dark:hover:text-indigo-400">
-                <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mr-4 sm:mr-6 shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-6" />
-                <div className="text-left flex-grow">
-                  <span className="block text-xl sm:text-2xl font-bold">Timeline de Órdenes</span>
-                </div>
-                <ArrowRight className="h-6 w-6 sm:h-8 sm:w-8 ml-auto text-indigo-500/70 transition-transform duration-300 group-hover:translate-x-1 shrink-0" />
-              </Button>
+              <Link href="/timeline" passHref>
+                <Button variant="outline" className="w-full h-auto min-h-[80px] py-5 sm:py-6 mobile-text-lg flex flex-row items-center justify-start shadow-lg hover:shadow-xl transition-all duration-300 rounded-xl px-6 sm:px-8 group border-indigo-500/20 text-indigo-600 dark:text-indigo-400 hover:bg-transparent hover:text-indigo-600 dark:hover:text-indigo-400">
+                  <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mr-4 sm:mr-6 shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-6" />
+                  <div className="text-left flex-grow">
+                    <span className="block text-xl sm:text-2xl font-bold">Timeline de Órdenes</span>
+                  </div>
+                  <ArrowRight className="h-6 w-6 sm:h-8 sm:w-8 ml-auto text-indigo-500/70 transition-transform duration-300 group-hover:translate-x-1 shrink-0" />
+                </Button>
+              </Link>
             )}
 
             {!authLoading && hasModule('vuelos') && (
@@ -266,27 +266,6 @@ export default function HomePage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Full Screen Timeline Overlay */}
-      {isTimelineActive && (
-        <div className="fixed inset-0 z-[100] bg-background flex flex-col p-4 animate-in fade-in duration-300">
-          <div className="w-full max-w-7xl mx-auto flex flex-col h-full">
-            <div className="flex items-center justify-between mb-4 bg-muted/30 p-4 rounded-xl border border-indigo-500/10">
-              <div className="flex items-center gap-3">
-                <Calendar className="h-6 w-6 text-indigo-500" />
-                <h2 className="text-xl font-bold text-primary">Timeline de Órdenes de Servicio</h2>
-              </div>
-              <Button onClick={() => setIsTimelineActive(false)} variant="outline" size="sm" className="gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-500/15 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-500/20">
-                <ArrowLeft className="h-4 w-4" />
-                Cerrar y volver al menú
-              </Button>
-            </div>
-            <div className="flex-grow overflow-auto rounded-xl border shadow-sm">
-              <LiveTimeline isActive={isTimelineActive} />
-            </div>
-          </div>
-        </div>
-      )}
 
       <MonthlyDownloadModal isOpen={isDownloadModalOpen} onClose={() => setIsDownloadModalOpen(false)} />
 

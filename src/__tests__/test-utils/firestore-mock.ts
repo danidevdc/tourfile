@@ -71,22 +71,21 @@ export async function getDocs(refOrQuery: any) {
         filtered = filtered.filter(d => {
           const dv = (d.data() || {})[field];
           if (op === '==') return dv === value;
-          if (op === '>=') {
-            if (dv === undefined || dv === null) return false;
-            // Handle Timestamp objects
-            const left = (dv instanceof Date) ? dv.getTime() : 
-                         (dv && dv.toDate && typeof dv.toDate === 'function') ? dv.toDate().getTime() :
-                         Number(dv);
-            const right = (value instanceof Date) ? value.getTime() : Number(value);
-            return left >= right;
-          }
-          if (op === '<') {
-            if (dv === undefined || dv === null) return false;
-            // Handle Timestamp objects
-            const left = (dv instanceof Date) ? dv.getTime() : 
-                         (dv && dv.toDate && typeof dv.toDate === 'function') ? dv.toDate().getTime() :
-                         Number(dv);
-            const right = (value instanceof Date) ? value.getTime() : Number(value);
+
+          const toMillis = (raw: any): number | null => {
+            if (raw === undefined || raw === null) return null;
+            if (raw instanceof Date) return raw.getTime();
+            if (raw && typeof raw.toDate === 'function') return raw.toDate().getTime();
+            const numeric = Number(raw);
+            return Number.isFinite(numeric) ? numeric : null;
+          };
+
+          if (op === '>' || op === '>=' || op === '<') {
+            const left = toMillis(dv);
+            const right = toMillis(value);
+            if (left === null || right === null) return false;
+            if (op === '>') return left > right;
+            if (op === '>=') return left >= right;
             return left < right;
           }
           return false;
@@ -161,9 +160,21 @@ export class Timestamp {
   static fromDate(date: Date): Timestamp {
     return new Timestamp(date);
   }
+
+  static fromMillis(millis: number): Timestamp {
+    return new Timestamp(new Date(millis));
+  }
+
+  static now(): Timestamp {
+    return new Timestamp(new Date());
+  }
   
   toDate(): Date {
     return this.date;
+  }
+
+  toMillis(): number {
+    return this.date.getTime();
   }
 }
 

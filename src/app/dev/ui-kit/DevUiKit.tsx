@@ -4,7 +4,62 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ServiceOrderActions } from "@/components/service-order/ServiceOrderActions";
+import { LiveTimeline } from "@/components/LiveTimeline";
 import type { StoredServiceOrder } from "@/lib/serviceOrderStorage";
+import { addDays, format } from "date-fns";
+import { es } from "date-fns/locale";
+
+const previewDate = (offset: number) => format(addDays(new Date(), offset), "dd/MM/yyyy");
+
+function previewOrder(
+  id: string,
+  file: string,
+  group: string,
+  guide: string,
+  services: Array<{ offset: number; guide?: string; driver?: string }>,
+  pax = "4",
+): StoredServiceOrder {
+  return {
+    id,
+    orderName: `ODS_${format(new Date(), "dd_MMMM_yyyy", { locale: es }).toUpperCase()}_${file}`,
+    status: "creado",
+    createdBy: "Dev",
+    createdAt: new Date(),
+    data: {
+      guia: guide,
+      file,
+      ref: group,
+      nPax: pax,
+      hotel: group,
+      services: services.map((service, index) => ({
+        id: String(index),
+        fecha: previewDate(service.offset),
+        hora: "08:30",
+        servicio: "CITY TOUR",
+        guia: service.guide ?? guide,
+        chofer: service.driver ?? "CONT. PEDRO",
+      })),
+    },
+  } as StoredServiceOrder;
+}
+
+const previewOrders: StoredServiceOrder[] = [
+  previewOrder("dev-timeline-active", "CTFI110489", "HOTEL PLAZA", "CONT. JOSÉ ÁLVAREZ", [
+    { offset: -1 },
+    { offset: 0, guide: "CONT. MARIA FERNANDEZ" },
+    { offset: 1 },
+    { offset: 1 },
+    { offset: 3, driver: "CONT. LUIS ROJAS" },
+  ]),
+  previewOrder("dev-timeline-upcoming", "CTFI110502", "AEROPUERTO VIRU VIRU", "CONT. CARLA MENDOZA", [
+    { offset: 2 },
+    { offset: 3 },
+  ], "2"),
+  previewOrder("dev-timeline-completed", "CTFI110301", "SALAR DE UYUNI", "CONT. DIEGO RAMOS", [
+    { offset: -5 },
+    { offset: -4 },
+  ], "6"),
+];
 
 const mockOrder = {
   id: "dev-order-1",
@@ -94,6 +149,15 @@ export function DevUiKit() {
           >
             Ver Eliminadas
           </Button>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Timeline de órdenes — datos simulados
+          </h2>
+          <div data-testid="timeline-preview">
+            <LiveTimeline orders={previewOrders} />
+          </div>
         </section>
 
         <section className="space-y-3 max-w-sm">
