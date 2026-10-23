@@ -80,9 +80,9 @@ function LoadingState() {
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         Leyendo los meses seleccionados...
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <Skeleton key={index} className="h-[150px] rounded-xl" />
+          <Skeleton key={index} className="h-[82px] rounded-xl" />
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -402,7 +402,7 @@ export default function StatisticsDashboard() {
           />
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
               <KpiCard
                 label="Files"
                 value={formatNumber(snapshot.summary.files)}
