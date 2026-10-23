@@ -90,10 +90,12 @@ export default function AdminDashboardPage() {
   const ALL_MODULES: { key: AppModule; label: string }[] = [
     { key: 'cajas-chicas', label: 'Cajas Chicas' },
     { key: 'ordenes', label: 'Órdenes de Servicio' },
+    { key: 'control-vuelos', label: 'Control de Vuelos' },
     { key: 'liquidacion', label: 'Liquidación de Guías' },
     { key: 'aportar-datos', label: 'Aportar Datos' },
     { key: 'reportes', label: 'Reportes Mensuales' },
     { key: 'timeline', label: 'Timeline de Órdenes' },
+    { key: 'estadisticas', label: 'Estadísticas' },
     { key: 'editar-logica', label: 'Editar Lógica' },
     { key: 'vuelos', label: 'Buscador de Vuelos' },
   ];

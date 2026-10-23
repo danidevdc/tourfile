@@ -413,7 +413,9 @@ export default function FlightMonitorPage() {
     return (currentUser?.profile?.modules || []).includes(mod);
   };
 
-  const canOpen = hasModule("ordenes") || hasModule("vuelos");
+  // `control-vuelos` is the dedicated permission. The old `ordenes` and
+  // `vuelos` permissions remain as fallbacks so existing users keep access.
+  const canOpen = hasModule("control-vuelos") || hasModule("ordenes") || hasModule("vuelos");
 
   const loadOrders = useCallback(async (forceRefresh = false) => {
     setIsLoading(true);

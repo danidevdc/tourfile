@@ -31,10 +31,12 @@ import {
 export type AppModule =
   | 'cajas-chicas'
   | 'ordenes'
+  | 'control-vuelos'
   | 'liquidacion'
   | 'aportar-datos'
   | 'reportes'
   | 'timeline'
+  | 'estadisticas'
   | 'editar-logica'
   | 'vuelos';
 
