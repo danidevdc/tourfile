@@ -44,22 +44,22 @@ export function KpiCard({ label, value, detail, icon: Icon, tone }: KpiCardProps
   return (
     <Card className="relative overflow-hidden border-border/70 shadow-sm">
       <div className={cn('pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent', palette.glow)} />
-      <CardContent className="relative p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
+      <CardContent className="relative p-2.5 sm:p-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground">
               {label}
             </p>
-            <p className="mt-2 font-mono text-3xl font-semibold leading-none tracking-tight tabular-nums">
+            <p className="mt-1 font-mono text-lg font-semibold leading-none tracking-tight tabular-nums sm:text-xl">
               {value}
             </p>
           </div>
-          <div className={cn('rounded-xl border p-2.5', palette.icon)}>
-            <Icon className="h-5 w-5" />
+          <div className={cn('rounded-md border p-1', palette.icon)}>
+            <Icon className="h-3.5 w-3.5" />
           </div>
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{detail}</p>
-        <div className={cn('mt-4 h-px bg-gradient-to-r', palette.bar)} />
+        <p className="mt-1.5 truncate text-[9px] leading-tight text-muted-foreground">{detail}</p>
+        <div className={cn('mt-1.5 h-px bg-gradient-to-r', palette.bar)} />
       </CardContent>
     </Card>
   );
