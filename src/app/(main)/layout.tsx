@@ -14,6 +14,7 @@ const PUBLIC_PATHS = ["/login", "/register", "/forgot-password"];
 const MODULE_PROTECTED_PATHS: { prefix: string; module: AppModule }[] = [
   { prefix: "/guide-liquidation", module: "liquidacion" },
   { prefix: "/timeline", module: "timeline" },
+  { prefix: "/statistics", module: "estadisticas" },
 ];
 
 export default function MainAppLayout({
