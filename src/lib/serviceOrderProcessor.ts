@@ -153,10 +153,15 @@ export function generateServicesFromExcelColumnWithDiagnostics(
   const flightsByCode = new Map<string, PredefinedFlight[]>();
 
   for (const flight of flights) {
-    const normalizedCode = normalizeFlightCode(flight.flightNumber);
-    const existing = flightsByCode.get(normalizedCode) || [];
-    existing.push(flight);
-    flightsByCode.set(normalizedCode, existing);
+    // Database flight numbers may combine legs ("OB 603/572"); index every
+    // leg individually so Excel shorthand like OB603/572 can match.
+    const codes = extractFlightCodes(flight.flightNumber);
+    const keys = codes.length > 0 ? codes : [normalizeFlightCode(flight.flightNumber)];
+    for (const key of keys) {
+      const existing = flightsByCode.get(key) || [];
+      existing.push(flight);
+      flightsByCode.set(key, existing);
+    }
   }
   
   let currentDate: string = ''; // Variable to hold the last seen date

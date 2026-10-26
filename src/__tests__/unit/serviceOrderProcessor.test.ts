@@ -138,6 +138,43 @@ describe('generateServicesFromExcelColumnWithDiagnostics', () => {
     expect(result.skippedTransfers).toEqual([]);
   });
 
+  it('matches database flights stored with a combined multi-leg number (OB 603/572)', () => {
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '10-CT-Private transfer from hotel to airport - Night time-OB603/572 LPB/CBB/SRE PNR: CBN4Z8']],
+      1,
+      [transferRule('TRF OUT')],
+      [],
+      [flight('OB 603/572', 'VUELO SALE 07:35 LPB/CBB/SRE', '05:30')]
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0]).toMatchObject({
+      servicio: 'TRF OUT',
+      vuelo: 'OB 603/572',
+      hora: '05:30',
+      observaciones: 'VUELO SALE 07:35 LPB/CBB/SRE',
+    });
+    expect(result.skippedTransfers).toEqual([]);
+  });
+
+  it('matches database flights stored with a combined multi-leg number without spaces (OB603/572)', () => {
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '10-CT-Private transfer from hotel to airport - Night time-OB603/572 LPB/CBB/SRE PNR: CBN4Z8']],
+      1,
+      [transferRule('TRF OUT')],
+      [],
+      [flight('OB603/572', 'VUELO SALE 06:10 LPB/CBB/SRE', '04:00')]
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0]).toMatchObject({
+      servicio: 'TRF OUT',
+      vuelo: 'OB603/572',
+      hora: '04:00',
+    });
+    expect(result.skippedTransfers).toEqual([]);
+  });
+
   it('keeps non-transfer rules independent from the flight database', () => {
     const cityTourRule: ServiceOrderRule = {
       id: 'city-tour',
