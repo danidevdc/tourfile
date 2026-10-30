@@ -27,11 +27,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Combobox, dedupeComboboxOptions } from "@/components/ui/combobox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Loader2, PlusCircle, Upload, Search, Plane, Save, Trash2, XCircle, Eraser, CheckCircle, UserPlus, Car, Split, FileSpreadsheet, X, Lock, Pencil, UsersRound, ChevronDown, CirclePlus, AlertTriangle, Copy } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ServiceOrderSummary } from "./ServiceOrderSummary";
 import { cn } from "@/lib/utils";
 import type { FileSearchStatus } from "@/lib/report-generator";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -1020,162 +1019,24 @@ export function ServiceOrderGeneratorSheet({
                             </div>
                         )}
 
-                        <div>
-                            <h3 className="font-semibold mobile-text-base mb-2 px-1">Resumen ({orderData.services.length} servicios)</h3>
-                            <div className="hidden lg:block max-h-96 overflow-y-auto overflow-x-auto rounded-lg border bg-card ring-2 ring-blue-200 dark:ring-blue-500/30 shadow-[0_0_0_4px_rgba(47,111,237,0.10)]">
-                                <Table>
-                                    <TableHeader className="sticky top-0 bg-primary/10 z-10 hover:bg-primary/10">
-                                        <TableRow className="border-b-primary/20">
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '40px' }}>
-                                                <Checkbox
-                                                    checked={selectedServices.size > 0 && selectedServices.size === orderData.services.length}
-                                                    onCheckedChange={(checked) => {
-                                                        const newSelection = new Set<number>();
-                                                        if (checked) {
-                                                            orderData.services.forEach((_, index) => newSelection.add(index));
-                                                        }
-                                                        setSelectedServices(newSelection);
-                                                    }}
-                                                />
-                                            </TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Fecha</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '90px' }}>Hora</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Servicio</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '200px' }}>Vuelo</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Guía</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '70px' }}>Bus</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Chofer</TableHead>
-                                            <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Observaciones</TableHead>
-                                            <TableHead className="text-primary font-bold p-2" style={{ width: '40px' }}></TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {orderData.services.length > 0 ? (
-                                            orderData.services.map((s, i) => {
-                                                const originalIndex = i;
-                                                const choferName = (s.chofer || "").replace(/^CONT\s/i, '');
-                                                const isTransfer = s.servicio?.toUpperCase().includes('TRF') || s.servicio?.toUpperCase().includes('APTO');
-
-                                                return (
-                                                    <TableRow key={s.id || i} className="border-b-primary/20">
-                                                        <TableCell className="p-1 border-r border-primary/20 text-center">
-                                                            <Checkbox
-                                                                checked={selectedServices.has(originalIndex)}
-                                                                onCheckedChange={(checked) => handleSelectService(originalIndex, !!checked)}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                            <Input type="date" value={s.fecha ? format(parse(s.fecha, 'dd/MM/yyyy', new Date()), 'yyyy-MM-dd') : ''} onChange={(e) => handleServiceSummaryChange(originalIndex, 'fecha', e.target.value ? format(parse(e.target.value, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy') : '')} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                            <Input value={s.hora} onChange={(e) => handleSummaryTimeChange(originalIndex, e.target.value)} onBlur={(e) => handleSummaryTimeBlur(originalIndex, e.target.value)} placeholder="HH:mm" maxLength={5} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Combobox
-                                                                options={activityOptions}
-                                                                value={s.servicio || ''}
-                                                                onSelect={(value) => handleServiceSummaryChange(originalIndex, 'servicio', value)}
-                                                                placeholder="Actividad..."
-                                                                className="h-8 text-xs"
-                                                                triggerClassName="bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Combobox
-                                                                options={flights.map(f => ({ value: f.flightNumber, label: `${f.flightNumber} (${f.time})` }))}
-                                                                value={s.vuelo || ''}
-                                                                onSelect={(val) => handleServiceSummaryChange(originalIndex, 'vuelo', val)}
-                                                                placeholder="Vuelo..."
-                                                                className="h-8 text-xs" triggerClassName="bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                                disabled={!isTransfer}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Combobox
-                                                                options={serviceGuideOptions}
-                                                                value={s.guia || orderData.guia || 'NONE'}
-                                                                onSelect={(value) => handleServiceSummaryChange(originalIndex, 'guia', value === 'NONE' ? '' : value)}
-                                                                placeholder="Buscar guía..."
-                                                                className="h-8 text-xs"
-                                                                triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Combobox
-                                                                options={busCellOptions}
-                                                                value={s.bus || 'NONE'}
-                                                                onSelect={(value) => handleServiceSummaryChange(originalIndex, 'bus', value === 'NONE' ? '' : value)}
-                                                                placeholder="Buscar bus..."
-                                                                className="h-8 text-xs"
-                                                                triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Combobox
-                                                                options={serviceDriverOptions}
-                                                                value={s.chofer || 'NONE'}
-                                                                onSelect={(value) => handleServiceSummaryChange(originalIndex, 'chofer', value === 'NONE' ? '' : value)}
-                                                                placeholder="Buscar chofer..."
-                                                                className="h-8 text-xs"
-                                                                triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 border-r border-primary/20">
-                                                            <Input
-                                                                value={s.observaciones || ''}
-                                                                onChange={(e) => handleServiceSummaryChange(originalIndex, 'observaciones', e.target.value)}
-                                                                className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell className="p-1 text-center">
-                                                            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive/70 hover:text-destructive hover:bg-destructive/10" onClick={() => removeServiceRow(originalIndex)}>
-                                                                <XCircle className="h-4 w-4" />
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                )
-                                            })
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
-                                                    El resumen está vacío.
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                            <div className="space-y-3 lg:hidden">
-                                {orderData.services.length === 0 ? (
-                                    <div className="rounded-lg border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">Aún no hay servicios. Genera los del Excel o añade uno manualmente.</div>
-                                ) : orderData.services.map((service, index) => {
-                                    const isTransfer = service.servicio?.toUpperCase().includes('TRF') || service.servicio?.toUpperCase().includes('APTO');
-                                    return (
-                                        <article key={service.id || index} className="rounded-xl border bg-card p-3 shadow-sm space-y-3">
-                                            <div className="flex items-center justify-between gap-2 border-b pb-2">
-                                                <div className="flex min-w-0 items-center gap-2">
-                                                    <Checkbox checked={selectedServices.has(index)} onCheckedChange={(checked) => handleSelectService(index, !!checked)} aria-label={`Seleccionar servicio ${index + 1}`} />
-                                                    <span className="truncate text-sm font-semibold">Servicio {index + 1}{service.servicio ? ` · ${service.servicio}` : ''}</span>
-                                                </div>
-                                                <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-destructive" onClick={() => removeServiceRow(index)} aria-label={`Quitar servicio ${index + 1}`}><XCircle className="h-4 w-4" /></Button>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div><Label htmlFor={`service-date-${index}`}>Fecha</Label><Input id={`service-date-${index}`} type="date" value={service.fecha ? format(parse(service.fecha, 'dd/MM/yyyy', new Date()), 'yyyy-MM-dd') : ''} onChange={(e) => handleServiceSummaryChange(index, 'fecha', e.target.value ? format(parse(e.target.value, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy') : '')} className="mt-1" /></div>
-                                                <div><Label htmlFor={`service-time-${index}`}>Hora</Label><Input id={`service-time-${index}`} value={service.hora} onChange={(e) => handleSummaryTimeChange(index, e.target.value)} onBlur={(e) => handleSummaryTimeBlur(index, e.target.value)} placeholder="HH:mm" maxLength={5} className="mt-1" /></div>
-                                            </div>
-                                            <div><Label>Actividad</Label><Combobox options={activityOptions} value={service.servicio || ''} onSelect={(value) => handleServiceSummaryChange(index, 'servicio', value)} placeholder="Buscar actividad..." className="mt-1" /></div>
-                                            {isTransfer && <div><Label>Vuelo</Label><Combobox options={flights.map(f => ({ value: f.flightNumber, label: `${f.flightNumber} (${f.time})` }))} value={service.vuelo || ''} onSelect={(value) => handleServiceSummaryChange(index, 'vuelo', value)} placeholder="Seleccionar vuelo..." className="mt-1" /></div>}
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                                <div><Label>Guía</Label><Combobox options={serviceGuideOptions} value={service.guia || orderData.guia || 'NONE'} onSelect={(value) => handleServiceSummaryChange(index, 'guia', value === 'NONE' ? '' : value)} placeholder="Buscar guía..." className="mt-1" /></div>
-                                                <div><Label>Bus</Label><Combobox options={busCellOptions} value={service.bus || 'NONE'} onSelect={(value) => handleServiceSummaryChange(index, 'bus', value === 'NONE' ? '' : value)} placeholder="Buscar bus..." className="mt-1" /></div>
-                                                <div><Label>Chofer</Label><Combobox options={serviceDriverOptions} value={service.chofer || 'NONE'} onSelect={(value) => handleServiceSummaryChange(index, 'chofer', value === 'NONE' ? '' : value)} placeholder="Buscar chofer..." className="mt-1" /></div>
-                                            </div>
-                                            <div><Label htmlFor={`service-notes-${index}`}>Observaciones</Label><Input id={`service-notes-${index}`} value={service.observaciones || ''} onChange={(e) => handleServiceSummaryChange(index, 'observaciones', e.target.value)} className="mt-1" /></div>
-                                        </article>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                        <ServiceOrderSummary
+                            services={orderData.services}
+                            headerGuide={orderData.guia}
+                            activityOptions={activityOptions}
+                            guideOptions={serviceGuideOptions}
+                            busOptions={busCellOptions}
+                            driverOptions={serviceDriverOptions}
+                            flights={flights}
+                            selectedServices={selectedServices}
+                            onSelectService={handleSelectService}
+                            onSelectAll={(checked) => setSelectedServices(checked
+                                ? new Set(orderData.services.map((_, index) => index))
+                                : new Set())}
+                            onChange={handleServiceSummaryChange}
+                            onTimeChange={handleSummaryTimeChange}
+                            onTimeBlur={handleSummaryTimeBlur}
+                            onRemove={removeServiceRow}
+                        />
 
                         <div className="p-3 sm:p-4 border rounded-lg bg-card">
                             <Accordion type="multiple" className="w-full">
@@ -1197,7 +1058,7 @@ export function ServiceOrderGeneratorSheet({
 
                     {selectedServices.size > 1 && (
                         <div className="sticky bottom-4 w-full flex justify-center">
-                            <div className="flex items-center gap-2 p-2 rounded-lg border bg-background shadow-lg animate-in fade-in-50 slide-in-from-bottom-5">
+                            <div className="flex flex-wrap justify-center items-center gap-2 max-w-full p-2 rounded-lg border bg-background shadow-lg animate-in fade-in-50 slide-in-from-bottom-5">
                                 <span className="text-sm font-medium pl-2">{selectedServices.size} servicio(s) seleccionado(s)</span>
                                 <Input
                                     type="date"
@@ -1226,12 +1087,12 @@ export function ServiceOrderGeneratorSheet({
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <div className={cn(
-                                "flex items-center gap-3 px-4 py-2 rounded-md border border-purple-300 dark:border-purple-500/40 bg-purple-50 dark:bg-purple-950/30",
+                                "flex shrink-0 items-center gap-2 px-3 lg:px-4 py-2 rounded-md border border-purple-300 dark:border-purple-500/40 bg-purple-50 dark:bg-purple-950/30",
                                 !splitModeStatus.canEnableSplit && "opacity-60"
                             )}>
                                 <div className="flex items-center gap-2">
                                     <Split className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                                    <Label htmlFor="split-mode" className="text-sm font-medium cursor-pointer text-purple-900 dark:text-purple-100">
+                                    <Label htmlFor="split-mode" className="sr-only lg:not-sr-only text-sm font-medium cursor-pointer text-purple-900 dark:text-purple-100">
                                         {splitModeStatus.willBeDivided
                                             ? `Dividida (${splitModeStatus.totalGuides}G/${splitModeStatus.totalDrivers}C${splitModeStatus.tbaSplit ? ' · TBA' : ''})`
                                             : "Orden Separada"}
@@ -1262,12 +1123,12 @@ export function ServiceOrderGeneratorSheet({
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <div className={cn(
-                                "flex items-center gap-3 px-4 py-2 rounded-md border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/30",
+                                "flex shrink-0 items-center gap-2 px-3 lg:px-4 py-2 rounded-md border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/30",
                                 !canEnableDuplicate && "opacity-60"
                             )}>
                                 <div className="flex items-center gap-2">
                                     <Copy className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                                    <Label htmlFor="duplicated-mode" className="text-sm font-medium cursor-pointer text-amber-900 dark:text-amber-100">
+                                    <Label htmlFor="duplicated-mode" className="sr-only lg:not-sr-only text-sm font-medium cursor-pointer text-amber-900 dark:text-amber-100">
                                         {isDuplicatedMode
                                             ? `Duplicada (${splitModeStatus.totalGuides}G/${splitModeStatus.totalDrivers}C)`
                                             : "Duplicar Órdenes"}

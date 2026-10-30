@@ -1,0 +1,9 @@
+.responsive { container: service-order-view / inline-size; min-width: 0; }
+.desktop { display: block; }
+.compact { display: none; }
+
+/* A 1024px window leaves approximately 928px after the sheet's gutters. */
+@container service-order-view (max-width: 927px) {
+  .desktop { display: none; }
+  .compact { display: block; }
+}
