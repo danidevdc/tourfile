@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ServiceOrderSummary, type ServiceOrderSummaryProps } from '@/components/service-order/ServiceOrderSummary';
+import { CompactServiceOrderSummary as ServiceOrderSummary, type ServiceOrderSummaryProps } from '@/components/service-order/ServiceOrderSummary';
 import type { ServiceItem } from '@/lib/serviceOrderService';
 
 const firstService: ServiceItem = {

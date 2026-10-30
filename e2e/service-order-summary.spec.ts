@@ -12,7 +12,14 @@ for (const { width, panelWidth } of [
       await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
       await page.goto("/dev/ui-kit");
       const preview = page.getByTestId("service-summary-preview");
+      await expect(preview).toHaveAttribute("data-ready", "true");
       if (panelWidth) await preview.evaluate((element, size) => { element.style.width = `${size}px`; }, panelWidth);
+      if (width === 1366 && !panelWidth) {
+        await expect(preview.getByRole("table", { name: "Servicios de la orden" })).toBeVisible();
+        await expect(preview.getByRole("article")).toHaveCount(0);
+        await preview.screenshot({ path: testInfo.outputPath(`summary-desktop-${theme}.png`) });
+        return;
+      }
       const rows = preview.getByRole("article");
       await expect(rows).toHaveCount(5);
       await expect(preview.getByText("03/11/26", { exact: true })).toBeVisible();
@@ -55,7 +62,8 @@ test("date editing updates the weekday, selection stays available, and a service
   await page.setViewportSize({ width: 681, height: 900 });
   await page.goto("/dev/ui-kit");
   const preview = page.getByTestId("service-summary-preview");
-  const date = preview.getByLabel("Fecha del servicio 1", { exact: true });
+  await expect(preview).toHaveAttribute("data-ready", "true");
+  const date = preview.getByRole("region", { name: "Resumen de servicios", exact: true }).getByLabel("Fecha del servicio 1", { exact: true });
   await date.fill("2026-12-24");
   await expect(preview.getByText("24/12/26", { exact: true })).toBeVisible();
   await expect(preview.getByText("Jueves", { exact: true })).toBeVisible();
@@ -72,4 +80,29 @@ test("date editing updates the weekday, selection stays available, and a service
   await preview.getByRole("button", { name: /(?:Quitar|Eliminar) servicio 1$/, exact: false }).click();
   await expect(preview.getByRole("article")).toHaveCount(4);
   await expect(preview.getByText("24/12/26", { exact: true })).toHaveCount(0);
+});
+
+test("resizing restores the desktop table and preserves edits and selection between both views", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/dev/ui-kit");
+  const preview = page.getByTestId("service-summary-preview");
+  await expect(preview).toHaveAttribute("data-ready", "true");
+  const table = preview.getByRole("table", { name: "Servicios de la orden" });
+  await expect(table).toBeVisible();
+  await table.getByRole("textbox", { name: "Observaciones del servicio 1", exact: true }).fill("REVISADO EN TABLA");
+  await table.getByRole("checkbox").nth(1).click();
+
+  await page.setViewportSize({ width: 681, height: 900 });
+  await expect(table).toBeHidden();
+  await expect(preview.getByRole("article")).toHaveCount(5);
+  await expect(preview.getByRole("textbox", { name: "Observaciones del servicio 1", exact: true })).toHaveValue("REVISADO EN TABLA");
+  await expect(preview.getByRole("checkbox", { name: "Seleccionar servicio 1", exact: true })).toBeChecked();
+  await preview.getByRole("region", { name: "Resumen de servicios", exact: true }).getByLabel("Fecha del servicio 1", { exact: true }).fill("2026-12-24");
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await expect(table).toBeVisible();
+  await expect(preview.getByRole("article")).toHaveCount(0);
+  await expect(table.getByLabel("Fecha del servicio 1", { exact: true })).toHaveValue("2026-12-24");
+  await expect(table.getByRole("textbox", { name: "Observaciones del servicio 1", exact: true })).toHaveValue("REVISADO EN TABLA");
+  await expect(table.getByRole("checkbox").nth(1)).toBeChecked();
 });

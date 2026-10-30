@@ -1,0 +1,138 @@
+"use client";
+
+import { format, parse } from "date-fns";
+import { XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Combobox } from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { ServiceOrderSummaryProps } from "./ServiceOrderSummary";
+
+/** Original full-width editor, retained for desktop-sized panels. */
+export function ServiceOrderDesktopTable({
+  services, headerGuide, activityOptions, guideOptions, busOptions, driverOptions, flights,
+  selectedServices, onSelectService, onSelectAll, onChange, onTimeChange, onTimeBlur, onRemove,
+}: ServiceOrderSummaryProps) {
+  return (
+    <section aria-label="Resumen de servicios en tabla">
+      <h3 className="font-semibold mobile-text-base mb-2 px-1">Resumen ({services.length} servicios)</h3>
+      <div className="max-h-96 overflow-y-auto overflow-x-auto rounded-lg border bg-card ring-2 ring-blue-200 dark:ring-blue-500/30 shadow-[0_0_0_4px_rgba(47,111,237,0.10)]">
+          <Table aria-label="Servicios de la orden">
+              <TableHeader className="sticky top-0 bg-primary/10 z-10 hover:bg-primary/10">
+                  <TableRow className="border-b-primary/20">
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '40px' }}>
+                          <Checkbox
+                              checked={selectedServices.size > 0 && selectedServices.size === services.length}
+                              onCheckedChange={(checked) => onSelectAll(checked === true)}
+                          />
+                      </TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Fecha</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '90px' }}>Hora</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Servicio</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '200px' }}>Vuelo</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Guía</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '70px' }}>Bus</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Chofer</TableHead>
+                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Observaciones</TableHead>
+                      <TableHead className="text-primary font-bold p-2" style={{ width: '40px' }}></TableHead>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {services.length > 0 ? (
+                      services.map((s, i) => {
+                          const originalIndex = i;
+                          const isTransfer = s.servicio?.toUpperCase().includes('TRF') || s.servicio?.toUpperCase().includes('APTO');
+
+                          return (
+                              <TableRow key={s.id || i} className="border-b-primary/20">
+                                  <TableCell className="p-1 border-r border-primary/20 text-center">
+                                      <Checkbox
+                                          checked={selectedServices.has(originalIndex)}
+                                          onCheckedChange={(checked) => onSelectService(originalIndex, !!checked)}
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                      <Input type="date" aria-label={`Fecha del servicio ${i + 1}`} value={s.fecha ? format(parse(s.fecha, 'dd/MM/yyyy', new Date()), 'yyyy-MM-dd') : ''} onChange={(e) => onChange(originalIndex, 'fecha', e.target.value ? format(parse(e.target.value, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy') : '')} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                      <Input aria-label={`Hora del servicio ${i + 1}`} value={s.hora} onChange={(e) => onTimeChange(originalIndex, e.target.value)} onBlur={(e) => onTimeBlur(originalIndex, e.target.value)} placeholder="HH:mm" maxLength={5} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Combobox
+                                          options={activityOptions}
+                                          value={s.servicio || ''}
+                                          onSelect={(value) => onChange(originalIndex, 'servicio', value)}
+                                          placeholder="Actividad..."
+                                          className="h-8 text-xs"
+                                          triggerClassName="bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Combobox
+                                          options={flights.map(f => ({ value: f.flightNumber, label: `${f.flightNumber} (${f.time})` }))}
+                                          value={s.vuelo || ''}
+                                          onSelect={(val) => onChange(originalIndex, 'vuelo', val)}
+                                          placeholder="Vuelo..."
+                                          className="h-8 text-xs" triggerClassName="bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                          disabled={!isTransfer}
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Combobox
+                                          options={guideOptions}
+                                          value={s.guia || headerGuide || 'NONE'}
+                                          onSelect={(value) => onChange(originalIndex, 'guia', value === 'NONE' ? '' : value)}
+                                          placeholder="Buscar guía..."
+                                          className="h-8 text-xs"
+                                          triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Combobox
+                                          options={busOptions}
+                                          value={s.bus || 'NONE'}
+                                          onSelect={(value) => onChange(originalIndex, 'bus', value === 'NONE' ? '' : value)}
+                                          placeholder="Buscar bus..."
+                                          className="h-8 text-xs"
+                                          triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Combobox
+                                          options={driverOptions}
+                                          value={s.chofer || 'NONE'}
+                                          onSelect={(value) => onChange(originalIndex, 'chofer', value === 'NONE' ? '' : value)}
+                                          placeholder="Buscar chofer..."
+                                          className="h-8 text-xs"
+                                          triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 border-r border-primary/20">
+                                      <Input
+                                          aria-label={`Observaciones del servicio ${i + 1}`} value={s.observaciones || ''}
+                                          onChange={(e) => onChange(originalIndex, 'observaciones', e.target.value)}
+                                          className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
+                                      />
+                                  </TableCell>
+                                  <TableCell className="p-1 text-center">
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive/70 hover:text-destructive hover:bg-destructive/10" aria-label={`Eliminar servicio ${i + 1}`} onClick={() => onRemove(originalIndex)}>
+                                          <XCircle className="h-4 w-4" />
+                                      </Button>
+                                  </TableCell>
+                              </TableRow>
+                          )
+                      })
+                  ) : (
+                      <TableRow>
+                          <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                              El resumen está vacío.
+                          </TableCell>
+                      </TableRow>
+                  )}
+              </TableBody>
+          </Table>
+      </div>
+    </section>
+  );
+}

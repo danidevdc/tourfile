@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ServiceOrderSummary } from "@/components/service-order/ServiceOrderSummary";
 import type { ServiceItem, PredefinedFlight } from "@/lib/serviceOrderService";
 
@@ -23,6 +23,8 @@ const options = (values: string[]) => values.map((value) => ({ value, label: val
 
 /** Development-only fixture: exercises the production summary without Firestore or auth. */
 export function ServiceOrderSummaryPreview() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [services, setServices] = useState(initialServices);
   const [selected, setSelected] = useState(new Set<number>());
 
@@ -31,7 +33,7 @@ export function ServiceOrderSummaryPreview() {
   }
 
   return (
-    <section data-testid="service-summary-preview" className="min-w-0 max-w-5xl space-y-3">
+    <section data-testid="service-summary-preview" data-ready={ready} className="min-w-0 max-w-5xl space-y-3">
       <h2 className="text-sm font-semibold text-muted-foreground">Resumen editable de servicios</h2>
       <ServiceOrderSummary
         services={services}

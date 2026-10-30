@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { PredefinedFlight, ServiceItem } from "@/lib/serviceOrderService";
 import { cn } from "@/lib/utils";
 import styles from "./ServiceOrderSummaryLayout.module.css";
+import viewStyles from "./ServiceOrderSummaryView.module.css";
+import { ServiceOrderDesktopTable } from "./ServiceOrderDesktopTable";
 
 export interface ServiceOrderSummaryProps {
   services: ServiceItem[];
@@ -34,7 +36,7 @@ function readDate(value: string) {
   return isValid(date) ? date : null;
 }
 
-export function ServiceOrderSummary({
+export function CompactServiceOrderSummary({
   services, headerGuide, activityOptions, guideOptions, busOptions, driverOptions, flights,
   selectedServices, onSelectService, onSelectAll, onChange, onTimeChange, onTimeBlur, onRemove,
 }: ServiceOrderSummaryProps) {
@@ -135,5 +137,14 @@ export function ServiceOrderSummary({
         })}
       </div>
     </section>
+  );
+}
+
+export function ServiceOrderSummary(props: ServiceOrderSummaryProps) {
+  return (
+    <div className={viewStyles.responsive}>
+      <div className={viewStyles.desktop}><ServiceOrderDesktopTable {...props} /></div>
+      <div className={viewStyles.compact}><CompactServiceOrderSummary {...props} /></div>
+    </div>
   );
 }
