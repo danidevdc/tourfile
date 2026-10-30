@@ -36,6 +36,8 @@ interface ComboboxProps {
     className?: string;
     triggerClassName?: string;
     disabled?: boolean;
+    'aria-label'?: string;
+    renderSelectedValue?: (label: string) => React.ReactNode;
 }
 
 
@@ -55,7 +57,7 @@ export function dedupeComboboxOptions(options: ComboboxOption[]): ComboboxOption
   })
 }
 
-export function Combobox({ options, value, onSelect, placeholder, notFoundMessage, className, triggerClassName, disabled = false }: ComboboxProps) {
+export function Combobox({ options, value, onSelect, placeholder, notFoundMessage, className, triggerClassName, disabled = false, 'aria-label': ariaLabel, renderSelectedValue }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
   // Si no hay una opción cuyo value coincida exactamente (ej. la lista de
@@ -70,11 +72,12 @@ export function Combobox({ options, value, onSelect, placeholder, notFoundMessag
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           className={cn("w-full justify-between font-normal dark:hover:text-foreground dark:hover:bg-slate-800/90 dark:hover:border-slate-500", !value && "text-muted-foreground", className, triggerClassName)}
           disabled={disabled}
         >
           <span className="truncate">
-            {value ? selectedLabel : placeholder || "Select option..."}
+            {value ? (renderSelectedValue ? renderSelectedValue(selectedLabel) : selectedLabel) : placeholder || "Select option..."}
           </span>
           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

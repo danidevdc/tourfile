@@ -8,6 +8,7 @@ import { LiveTimeline } from "@/components/LiveTimeline";
 import type { StoredServiceOrder } from "@/lib/serviceOrderStorage";
 import { addDays, format } from "date-fns";
 import { es } from "date-fns/locale";
+import { ServiceOrderSummaryPreview } from "./ServiceOrderSummaryPreview";
 
 const previewDate = (offset: number) => format(addDays(new Date(), offset), "dd/MM/yyyy");
 
@@ -83,6 +84,8 @@ export function DevUiKit() {
             Arnés de verificación visual. No accesible en producción.
           </p>
         </header>
+
+        <ServiceOrderSummaryPreview />
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
