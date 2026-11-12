@@ -38,6 +38,12 @@ interface ComboboxProps {
     disabled?: boolean;
     'aria-label'?: string;
     renderSelectedValue?: (label: string) => React.ReactNode;
+    /** Permite renderizar cada opción con formato propio (ej. tags de color). */
+    renderOption?: (option: ComboboxOption) => React.ReactNode;
+    /** Conserva mayúsculas/minúsculas del valor seleccionado (por defecto lo pasa a MAYÚSCULAS). */
+    preserveCase?: boolean;
+    /** Clases extra para la lista desplazable de opciones. */
+    listClassName?: string;
 }
 
 
@@ -57,7 +63,7 @@ export function dedupeComboboxOptions(options: ComboboxOption[]): ComboboxOption
   })
 }
 
-export function Combobox({ options, value, onSelect, placeholder, notFoundMessage, className, triggerClassName, disabled = false, 'aria-label': ariaLabel, renderSelectedValue }: ComboboxProps) {
+export function Combobox({ options, value, onSelect, placeholder, notFoundMessage, className, triggerClassName, disabled = false, 'aria-label': ariaLabel, renderSelectedValue, renderOption, preserveCase = false, listClassName }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
   // Si no hay una opción cuyo value coincida exactamente (ej. la lista de
@@ -92,7 +98,7 @@ export function Combobox({ options, value, onSelect, placeholder, notFoundMessag
           <CommandInput placeholder={placeholder || "Search..."} />
           <CommandList>
             <ScrollArea 
-                className="max-h-[250px] overflow-y-auto"
+                className={cn("max-h-[250px] overflow-y-auto", listClassName)}
                 onWheel={(e) => e.stopPropagation()}
             >
               <CommandEmpty>{notFoundMessage || "No option found."}</CommandEmpty>
@@ -102,7 +108,8 @@ export function Combobox({ options, value, onSelect, placeholder, notFoundMessag
                     key={option.key || `${option.value}-${index}`}
                     value={option.value}
                     onSelect={(currentValue) => {
-                      onSelect(currentValue.toUpperCase() === value.toUpperCase() ? "" : currentValue.toUpperCase())
+                      const nextValue = preserveCase ? currentValue : currentValue.toUpperCase()
+                      onSelect(nextValue.toUpperCase() === value.toUpperCase() ? "" : nextValue)
                       setOpen(false)
                     }}
                   >
@@ -112,7 +119,7 @@ export function Combobox({ options, value, onSelect, placeholder, notFoundMessag
                         value.toUpperCase() === option.value.toUpperCase() ? "opacity-100" : "opacity-0"
                       )}
                     />
-                    {option.label}
+                    {renderOption ? renderOption(option) : option.label}
                   </CommandItem>
                 ))}
               </CommandGroup>

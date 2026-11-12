@@ -11,7 +11,6 @@ import { shortPerson } from "@/lib/serviceOrderFamily";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Combobox, ComboboxOption, dedupeComboboxOptions } from "@/components/ui/combobox";
 import { Save, XCircle, PlusCircle, UserPlus, Car, Loader2, Split, Copy } from "lucide-react";
@@ -20,6 +19,9 @@ import { Textarea } from "../ui/textarea";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { IdiomaSelector } from "@/components/ui/idioma-selector";
+import { ServiceOrderSummary } from "@/components/service-order/ServiceOrderSummary";
+import { useToast } from "@/hooks/use-toast";
 
 
 interface ServiceOrderEditModalProps {
@@ -43,6 +45,7 @@ const initialNewServiceState: ServiceItem = {
 
 
 export function ServiceOrderEditModal({ order, guides, activities, drivers, flights, hotels, buses, onSave, onClose, isSaving = false, familyChildren = [] }: ServiceOrderEditModalProps) {
+  const { toast } = useToast();
   const [editableOrderData, setEditableOrderData] = useState<ServiceOrderData>(JSON.parse(JSON.stringify(order.data)));
   const [newService, setNewService] = useState<ServiceItem>(initialNewServiceState);
 
@@ -200,6 +203,16 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
   };
 
   const handleSaveClick = () => {
+    const hadIdioma = Boolean(order.data.idioma?.trim());
+    if (hadIdioma && !editableOrderData.idioma?.trim()) {
+      toast({
+        title: 'Idioma requerido',
+        description: 'Seleccione un idioma o "--" para dejarlo sin idioma.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     onSave(editableOrderData, {
       splitSeparated: isSplitMode && !isDuplicatedMode,
       duplicated: isDuplicatedMode,
@@ -261,23 +274,6 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
     return () => clearTimeout(timer);
   }, [editableOrderData.services]);
 
-
-  const dateColorGroupMap = useMemo(() => {
-    const map = new Map<string, number>();
-    const services = editableOrderData.services;
-    if (services.length === 0) return map;
-
-    let colorGroupIndex = 0;
-    map.set(services[0].fecha, colorGroupIndex);
-
-    for (let i = 1; i < services.length; i++) {
-      if (services[i].fecha !== services[i - 1].fecha) {
-        colorGroupIndex++;
-      }
-      map.set(services[i].fecha, colorGroupIndex);
-    }
-    return map;
-  }, [editableOrderData.services]);
 
   const allAvailableGuides = dedupeComboboxOptions(guides.map(g => ({ value: g.fullName.toUpperCase(), label: g.fullName })));
   const allAvailableDrivers = dedupeComboboxOptions(drivers.map(d => ({ value: d.name.toUpperCase(), label: d.name })));
@@ -366,11 +362,33 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
         <div className="flex-grow overflow-y-auto overflow-x-hidden mobile-padding space-y-4">
           {/* Main Details */}
           <div className="space-y-2 p-3 rounded-lg border bg-zinc-50 dark:bg-zinc-900/50">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="w-full"><Label htmlFor="file-edit">File</Label><Input id="file-edit" value={editableOrderData.file} onChange={(e) => handleDataChange('file', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background", isChildOrder && "cursor-default opacity-70")} /></div>
-              <div className="w-full"><Label htmlFor="ref-edit">Ref (Grupo)</Label><Input id="ref-edit" value={editableOrderData.ref} onChange={(e) => handleDataChange('ref', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background", isChildOrder && "cursor-default opacity-70")} /></div>
-              <div className="w-full"><Label htmlFor="pax-edit">Nº Pax</Label><Input id="pax-edit" value={editableOrderData.nPax} onChange={(e) => handleDataChange('nPax', e.target.value)} className="h-9 mt-1 bg-background" /></div>
-              <div className="w-full"><Label>Hotel</Label><Combobox options={hotelOptions} value={editableOrderData.hotel} onSelect={(value) => handleDataChange('hotel', value)} placeholder="Buscar hotel..." className="h-9 mt-1" triggerClassName="bg-background" /></div>
+            <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-[175px_minmax(0,1fr)] lg:items-end">
+              <div className="min-w-0 min-[480px]:col-span-2 lg:col-span-1">
+                <Label htmlFor="file-edit">File</Label>
+                <Input id="file-edit" value={editableOrderData.file} onChange={(e) => handleDataChange('file', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background", isChildOrder && "cursor-default opacity-70")} />
+              </div>
+              <div className="flex min-w-0 flex-col gap-3 min-[480px]:col-span-2 lg:col-span-1 lg:grid lg:grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1.2fr)_190px]">
+                <div className="grid grid-cols-[minmax(0,1fr)_90px] gap-3 lg:contents">
+                  <div className="min-w-0">
+                    <Label htmlFor="ref-edit">Ref (Grupo)</Label>
+                    <Input id="ref-edit" value={editableOrderData.ref} onChange={(e) => handleDataChange('ref', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background", isChildOrder && "cursor-default opacity-70")} />
+                  </div>
+                  <div className="min-w-0">
+                    <Label htmlFor="pax-edit">Nº Pax</Label>
+                    <Input id="pax-edit" value={editableOrderData.nPax} onChange={(e) => handleDataChange('nPax', e.target.value)} className="h-9 mt-1 bg-background" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:contents">
+                  <div className="min-w-0">
+                    <Label>Hotel</Label>
+                    <Combobox options={hotelOptions} value={editableOrderData.hotel} onSelect={(value) => handleDataChange('hotel', value)} placeholder="Buscar hotel..." className="h-9 mt-1" triggerClassName="bg-background" />
+                  </div>
+                  <div className="min-w-0">
+                    <Label>Idioma</Label>
+                    <IdiomaSelector value={editableOrderData.idioma || ''} onChange={(value) => handleDataChange('idioma', value)} placeholder="Seleccionar idioma..." className="h-9 mt-1" triggerClassName="bg-background" />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -406,60 +424,31 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
             </div>
           </div>
 
-          {/* Services Table */}
-          <div className="rounded-lg border overflow-hidden mt-2">
-            <div className="p-2 border-b bg-zinc-50 dark:bg-zinc-900/50 flex justify-between items-center">
-              <Label className="font-semibold text-xs">Servicios de la Orden</Label>
-            </div>
-            <div className="overflow-x-auto">
-              <Table className="table-fixed min-w-[1300px]">
-                <TableHeader><TableRow className="bg-primary/10 hover:bg-primary/10 h-auto"><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '120px' }}>Fecha</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '70px' }}>Hora</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-left align-middle" style={{ fontSize: '11px', width: '250px' }}>Servicio</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '150px' }}>Vuelo</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '210px' }}>Guía</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '110px' }}>Bus</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '170px' }}>Chofer</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-center align-middle" style={{ fontSize: '11px', width: '100px' }}>Tarifa</TableHead><TableHead className="text-primary font-bold py-1 px-2 border-r border-primary/20 h-auto text-left align-middle" style={{ fontSize: '11px', width: '250px' }}>Observaciones</TableHead><TableHead className="text-primary font-bold py-1 px-2 h-auto text-center align-middle" style={{ fontSize: '11px', width: '50px' }}></TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {editableOrderData.services.map((s, index) => {
-                    const showDate = index === 0 || editableOrderData.services[index - 1].fecha !== s.fecha;
-                    const colorGroup = dateColorGroupMap.get(s.fecha) || 0;
-                    const rowBgClass = colorGroup % 2 === 0 ? "bg-white dark:bg-zinc-900/50" : "bg-zinc-100 dark:bg-zinc-800/50";
-                    const originalIndex = index;
-
-                    const canDelete = editableOrderData.services.length > 1;
-                    const isTransfer = s.servicio?.toUpperCase().includes('TRF') || s.servicio?.toUpperCase().includes('APTO');
-
-                    return (
-                      <TableRow key={s.id || originalIndex} className={cn("break-words align-middle h-8", rowBgClass)} style={{ fontSize: '11px' }}>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center">
-                          <Input
-                            type="date"
-                            value={s.fecha ? format(parse(s.fecha, 'dd/MM/yyyy', new Date()), 'yyyy-MM-dd') : ''}
-                            onChange={(e) => handleServiceChange(originalIndex, 'fecha', e.target.value ? format(parse(e.target.value, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy') : '')}
-                            className="h-8 text-[10px] bg-background text-center px-1"
-                          />
-                        </TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center"><Input value={s.hora || ''} onChange={(e) => handleServiceChange(originalIndex, 'hora', e.target.value)} onBlur={(e) => handleTimeBlur(originalIndex, e.target.value)} maxLength={5} placeholder="HH:mm" className="h-8 text-xs bg-background text-center" /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-left"><Combobox options={activityOptions} value={s.servicio || ''} onSelect={(value) => handleServiceChange(originalIndex, 'servicio', value)} placeholder="Actividad..." className="h-8 text-xs" triggerClassName="bg-background" /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center"><Combobox options={flights.map(f => ({ value: f.flightNumber, label: `${f.flightNumber} (${f.time})` }))} value={s.vuelo || ''} onSelect={(value) => handleServiceChange(originalIndex, 'vuelo', value)} placeholder="Vuelo..." className="h-8 text-xs" triggerClassName="bg-background" disabled={!isTransfer} /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center font-medium"><Combobox options={serviceGuideOptions} value={s.guia || editableOrderData.guia || 'NONE'} onSelect={(value) => handleServiceChange(originalIndex, 'guia', value === 'NONE' ? '' : value)} placeholder="Buscar guía..." className="h-8 text-xs" triggerClassName="h-8 text-xs bg-background" disabled={isChildOrder} /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center"><Combobox options={finalBusOptions} value={s.bus || 'NONE'} onSelect={(value) => handleServiceChange(originalIndex, 'bus', value === 'NONE' ? '' : value)} placeholder="Buscar bus..." className="h-8 text-xs" triggerClassName="h-8 text-xs bg-background" disabled={isChildOrder} /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center"><Combobox options={serviceDriverOptions} value={s.chofer || 'NONE'} onSelect={(value) => handleServiceChange(originalIndex, 'chofer', value === 'NONE' ? '' : value)} placeholder="Buscar chofer..." className="h-8 text-xs" triggerClassName="h-8 text-xs bg-background" disabled={isChildOrder} /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-center"><Input value={s.tarifa || ''} onChange={(e) => handleServiceChange(originalIndex, 'tarifa', e.target.value)} placeholder="" className="h-8 text-xs bg-background text-center" /></TableCell>
-                        <TableCell className="p-1 align-middle border-r border-primary/10 text-left"><Input value={s.observaciones || ''} onChange={(e) => handleServiceChange(originalIndex, 'observaciones', e.target.value)} className="h-8 text-xs bg-background" /></TableCell>
-                        <TableCell className="p-1 align-middle text-center"><Button variant="ghost" size="icon" className="h-6 w-6 text-destructive/70 hover:text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed" onClick={() => handleRemoveService(originalIndex)} disabled={!canDelete} title={canDelete ? "Eliminar servicio" : "No se puede eliminar el último servicio"}><XCircle className="h-4 w-4" /></Button></TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  <TableRow className="border-t-2 border-primary/50 bg-background">
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-2 align-middle border-r border-primary/10 text-center font-bold text-sm">TOTAL</TableCell>
-                    <TableCell className="p-2 align-middle border-r border-primary/10 text-center font-bold text-sm">{totalTarifa.toFixed(2)}</TableCell>
-                    <TableCell className="p-1 align-middle border-r border-primary/10"></TableCell>
-                    <TableCell className="p-1 align-middle"></TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
+          {/* Services Summary */}
+          <div className="mt-2">
+            <ServiceOrderSummary
+              services={editableOrderData.services}
+              headerGuide={editableOrderData.guia}
+              activityOptions={activityOptions}
+              guideOptions={serviceGuideOptions}
+              busOptions={finalBusOptions}
+              driverOptions={serviceDriverOptions}
+              flights={flights}
+              selectedServices={new Set<number>()}
+              onSelectService={() => {}}
+              onSelectAll={() => {}}
+              onChange={handleServiceChange}
+              onTimeChange={(index, value) => handleServiceChange(index, 'hora', value)}
+              onTimeBlur={handleTimeBlur}
+              onRemove={handleRemoveService}
+              showSelection={false}
+              showTarifa
+              canRemove={() => editableOrderData.services.length > 1}
+              disableAssignment={isChildOrder}
+            />
+            <div className="mt-2 flex items-center justify-end gap-2 rounded-lg border bg-background px-3 py-2 text-sm">
+              <span className="font-bold">TOTAL</span>
+              <span className="font-bold tabular-nums">{totalTarifa.toFixed(2)}</span>
             </div>
           </div>
 

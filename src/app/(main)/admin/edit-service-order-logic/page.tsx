@@ -215,7 +215,7 @@ export default function EditServiceOrderLogicPage() {
                       <Input
                         value={rule.keyword}
                         onChange={(e) => handleInputChange(rule.id, 'keyword', e.target.value)}
-                        placeholder="Ej: CITY TOUR"
+                        placeholder="Ej: CITY TOUR | CT-City Tour"
                       />
                     </TableCell>
                     <TableCell>
@@ -255,6 +255,11 @@ export default function EditServiceOrderLogicPage() {
                 ))}
               </TableBody>
             </Table>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Puede separar varias variantes de una palabra clave con{' '}
+              <code className="rounded bg-muted px-1">|</code>. Ejemplo:{' '}
+              <code className="rounded bg-muted px-1">CT-City Tour and Cable Car - AM-|CT-City Tour and Cable Car - PM-</code>.
+            </p>
           </div>
         </CardContent>
       </Card>

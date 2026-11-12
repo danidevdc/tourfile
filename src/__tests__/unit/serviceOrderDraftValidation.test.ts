@@ -8,6 +8,7 @@ const validDraft: ServiceOrderData = {
   ref: '',
   nPax: '',
   hotel: '',
+  idioma: 'INGLÉS',
   services: [{ fecha: '14/09/2026', hora: '', servicio: 'TRF IN' }],
 };
 
@@ -16,9 +17,14 @@ describe('getServiceOrderDraftError', () => {
     expect(getServiceOrderDraftError(validDraft)).toBeNull();
   });
 
+  it('rejects a draft without an explicit idioma', () => {
+    expect(getServiceOrderDraftError({ ...validDraft, idioma: '' })).toBe('Seleccione un idioma o "--" para dejarlo sin idioma.');
+    expect(getServiceOrderDraftError({ ...validDraft, idioma: '--' })).toBeNull();
+  });
+
   it('rejects an empty file or guide', () => {
-    expect(getServiceOrderDraftError({ ...validDraft, file: ' ' })).toBe('Ingresa el número de file.');
-    expect(getServiceOrderDraftError({ ...validDraft, guia: ' ' })).toBe('Selecciona una guía principal.');
+    expect(getServiceOrderDraftError({ ...validDraft, file: ' ' })).toBe('Ingrese el número de file.');
+    expect(getServiceOrderDraftError({ ...validDraft, guia: ' ' })).toBe('Seleccione una guía principal.');
   });
 
   it('rejects an order with no services', () => {

@@ -29,6 +29,10 @@ export interface ServiceOrderSummaryProps {
   onTimeChange(index: number, value: string): void;
   onTimeBlur(index: number, value: string): void;
   onRemove(index: number): void;
+  showSelection?: boolean;
+  showTarifa?: boolean;
+  canRemove?: (index: number) => boolean;
+  disableAssignment?: boolean;
 }
 
 function readDate(value: string) {
@@ -39,6 +43,7 @@ function readDate(value: string) {
 export function CompactServiceOrderSummary({
   services, headerGuide, activityOptions, guideOptions, busOptions, driverOptions, flights,
   selectedServices, onSelectService, onSelectAll, onChange, onTimeChange, onTimeBlur, onRemove,
+  showSelection = true, showTarifa = false, canRemove = () => true, disableAssignment = false,
 }: ServiceOrderSummaryProps) {
   const id = useId();
   const allSelected = services.length > 0 && services.every((_, index) => selectedServices.has(index));
@@ -50,15 +55,17 @@ export function CompactServiceOrderSummary({
     <section className={styles.summary} aria-label="Resumen de servicios">
       <div className={styles.header}>
         <h3>Resumen ({services.length} servicios)</h3>
-        <label className={styles.selectAll}>
-          <Checkbox
-            aria-label="Seleccionar todos los servicios"
-            disabled={services.length === 0}
-            checked={allSelected ? true : someSelected ? "indeterminate" : false}
-            onCheckedChange={(checked) => onSelectAll(checked === true)}
-          />
-          Seleccionar todos
-        </label>
+        {showSelection && (
+          <label className={styles.selectAll}>
+            <Checkbox
+              aria-label="Seleccionar todos los servicios"
+              disabled={services.length === 0}
+              checked={allSelected ? true : someSelected ? "indeterminate" : false}
+              onCheckedChange={(checked) => onSelectAll(checked === true)}
+            />
+            Seleccionar todos
+          </label>
+        )}
       </div>
       <div className={styles.list}>
         {services.length === 0 && <p className={styles.empty}>Aún no hay servicios. Genera los del Excel o añade uno manualmente.</p>}
@@ -81,6 +88,7 @@ export function CompactServiceOrderSummary({
                   value={value}
                   onSelect={(next) => onChange(index, field, next === "NONE" ? "" : next)}
                   placeholder={placeholder}
+                  disabled={disableAssignment && (field === "guia" || field === "bus" || field === "chofer")}
                   triggerClassName={cn(styles.control, field === "servicio" && styles.serviceControl)}
                 />
               </div>
@@ -89,8 +97,10 @@ export function CompactServiceOrderSummary({
 
           return (
             <article key={service.id || index} aria-label={`Servicio ${index + 1}`} className={cn(styles.service, dayGroup % 2 === 1 && styles.dayAlt, sameDay && styles.sameDay)}>
-              <aside className={styles.dateRail}>
-                <Checkbox aria-label={`Seleccionar servicio ${index + 1}`} checked={selectedServices.has(index)} onCheckedChange={(checked) => onSelectService(index, checked === true)} />
+              <aside className={cn(styles.dateRail, !showSelection && styles.dateRailNoSelection)}>
+                {showSelection && (
+                  <Checkbox aria-label={`Seleccionar servicio ${index + 1}`} checked={selectedServices.has(index)} onCheckedChange={(checked) => onSelectService(index, checked === true)} />
+                )}
                 <label className={styles.dateControl} title="Cambiar fecha">
                   <strong className={styles.dateText}>{date ? format(date, "dd/MM/yy") : "Sin fecha"}</strong>
                   <input
@@ -130,8 +140,31 @@ export function CompactServiceOrderSummary({
                 </div>
                 {selectField("bus", "Bus", busOptions, service.bus || "NONE", "Buscar bus...")}
                 {selectField("chofer", "Chofer", driverOptions, service.chofer || "NONE", "Buscar chofer...")}
+                {showTarifa && (
+                  <div className={cn(styles.field, styles.tarifaField)}>
+                    <label htmlFor={`${id}-tarifa-${index}`} className={styles.fieldLabel}>Tarifa</label>
+                    <Input
+                      id={`${id}-tarifa-${index}`}
+                      aria-label={`Tarifa del servicio ${index + 1}`}
+                      className={cn(styles.control, styles.tarifaInput)}
+                      value={service.tarifa || ""}
+                      placeholder="0.00"
+                      inputMode="decimal"
+                      onChange={(event) => onChange(index, "tarifa", event.target.value)}
+                    />
+                  </div>
+                )}
               </div>
-              <button type="button" className={styles.remove} aria-label={`Eliminar servicio ${index + 1}`} onClick={() => onRemove(index)}><Trash2 size={16} aria-hidden="true" /></button>
+              <button
+                type="button"
+                className={styles.remove}
+                aria-label={`Eliminar servicio ${index + 1}`}
+                title={canRemove(index) ? "Eliminar servicio" : "No se puede eliminar el último servicio"}
+                disabled={!canRemove(index)}
+                onClick={() => { if (canRemove(index)) onRemove(index); }}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
             </article>
           );
         })}

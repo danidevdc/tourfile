@@ -1,5 +1,6 @@
 import { parse } from 'date-fns';
 import type { Hotel, ServiceItem } from '@/lib/serviceOrderService';
+import { canonicalIdioma, detectedIdiomaValue, isIdiomaLabel } from '@/lib/idioma';
 
 export type ExcelCell = string | number | boolean | null | undefined;
 export type ExcelMatrix = ExcelCell[][];
@@ -14,6 +15,8 @@ export type FileSearchResult =
       groupName: string;
       pax: string;
       hotelName: string;
+      /** Idioma detectado en la cabecera del archivo madre ('' si no hay). */
+      idioma: string;
     }
   | {
       found: false;
@@ -24,6 +27,99 @@ export type FileSearchResult =
       found: false;
       ambiguous: false;
     };
+
+/** Descarta valores que claramente no son un idioma (números, fechas, etc.). */
+function isPlausibleIdioma(value: string): boolean {
+  const text = value.trim();
+  if (!text) return false;
+  if (/^\d+([.,]\d+)?$/.test(text)) return false;
+  if (/^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(text)) return false;
+  return /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s'-]{1,30}$/.test(text);
+}
+
+/** Etiquetas de la cabecera del archivo madre que no son un idioma. */
+function isHeaderLike(value: string): boolean {
+  const key = value
+    .trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Z ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (key === 'IDIOMA' || key === 'GUIA' || key === 'FILE' || key === 'REF' ||
+      key === 'PAX' || key === 'HOTEL' || key === 'CLIENTE' ||
+      key === 'RECEPTIVO' || key === 'N PAX' || key === 'N DE FILE') {
+    return true;
+  }
+  return key.startsWith('FECHA ');
+}
+
+/**
+ * Busca el idioma en la cabecera del archivo madre.
+ *
+ * Estrategia, de más a menos específica:
+ * 1. Localizar la etiqueta "IDIOMA" en las primeras 30 filas y leer el valor a
+ *    su derecha, dos columnas a la derecha, debajo, o en la columna del file.
+ * 2. Si no hay etiqueta, buscar en la columna del file un valor que sea un
+ *    idioma conocido.
+ *
+ * Devuelve el valor canónico (ej. "INGLÉS") para idiomas de la base, o el texto
+ * crudo (ej. "Portugués") para idiomas desconocidos.
+ */
+export function extractIdiomaFromExcelData(
+  excelData: ExcelMatrix,
+  fileColumnIndex: number
+): string {
+  if (!excelData?.length || fileColumnIndex < 0) return '';
+
+  const maxRows = Math.min(excelData.length, 30);
+  let fallback = '';
+
+  for (let i = 0; i < maxRows; i++) {
+    const row = excelData[i];
+    if (!row) continue;
+
+    for (let j = 0; j < row.length; j++) {
+      const cell = row[j];
+      if (cell === null || cell === undefined) continue;
+      if (!isIdiomaLabel(String(cell))) continue;
+
+      const candidates = [
+        // La columna del propio file manda: en archivos con varios files en el
+        // mismo bloque, la celda a la derecha de "IDIOMA" es la del primer file.
+        row[fileColumnIndex],
+        row[j + 1],
+        row[j + 2],
+        excelData[i + 1]?.[j],
+        excelData[i + 1]?.[fileColumnIndex],
+        row[fileColumnIndex + 1],
+      ];
+
+      for (const candidate of candidates) {
+        if (candidate === null || candidate === undefined) continue;
+        const text = String(candidate).trim();
+        if (!text || isHeaderLike(text)) continue;
+
+        if (canonicalIdioma(text)) return detectedIdiomaValue(text);
+        if (!fallback && isPlausibleIdioma(text)) fallback = text;
+      }
+    }
+  }
+
+  if (fallback) return detectedIdiomaValue(fallback);
+
+  // Sin etiqueta: algunos archivos traen el idioma como un valor suelto en la
+  // columna del file. Solo se acepta si coincide con un idioma conocido.
+  for (let i = 0; i < maxRows; i++) {
+    const cell = excelData[i]?.[fileColumnIndex];
+    if (cell === null || cell === undefined) continue;
+    const text = String(cell).trim();
+    if (text && canonicalIdioma(text)) return detectedIdiomaValue(text);
+  }
+
+  return '';
+}
 
 /**
  * Searches for a file number inside a raw Excel matrix, then extracts the
@@ -126,7 +222,16 @@ export function findFileInExcelData(
     hotelName = hotelsToPick.sort((a, b) => b.length - a.length)[0];
   }
 
-  return { found: true, ambiguous: false, realFileNumber, fileColumnIndex, groupName, pax, hotelName };
+  return {
+    found: true,
+    ambiguous: false,
+    realFileNumber,
+    fileColumnIndex,
+    groupName,
+    pax,
+    hotelName,
+    idioma: extractIdiomaFromExcelData(excelData, fileColumnIndex),
+  };
 }
 
 /**

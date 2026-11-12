@@ -46,7 +46,6 @@ describe('generateServicesFromExcelColumnWithDiagnostics', () => {
       [
         [null, '10-CT-Private transfer from airport to hotel - AV 105 CUZ/LPB'],
         [null, '10-Anavin-Private transfer from airport to hotel - OB735 GRU/VVI'],
-        [null, '10-Anavin-Private transfer from airport to hotel - Day time'],
       ],
       1,
       [transferRule('TRF IN')],
@@ -194,6 +193,237 @@ describe('generateServicesFromExcelColumnWithDiagnostics', () => {
 
     expect(result.services).toHaveLength(1);
     expect(result.services[0].servicio).toBe('CITY TOUR LA PAZ');
+    expect(result.skippedTransfers).toEqual([]);
+  });
+
+  it('matchea la variante PM cuando la regla la incluye con |', () => {
+    const cityTourRule: ServiceOrderRule = {
+      id: 'city-tour-pm',
+      keyword: 'CT-City Tour and Cable Car - AM-|CT-City Tour and Cable Car - PM-',
+      activity: 'HD CITY+TELEFERICO',
+      isActive: true,
+      order: 10,
+    };
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '30-CT-City Tour and Cable Car - PM-']],
+      1,
+      [cityTourRule],
+      [],
+      []
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0].servicio).toBe('HD CITY+TELEFERICO');
+  });
+
+  it('diagnostica líneas de servicio sin regla y separa las notas', () => {
+    const rule: ServiceOrderRule = {
+      id: 'city-tour',
+      keyword: 'CT-City Tour and Cable Car',
+      activity: 'CITY TOUR',
+      isActive: true,
+      order: 10,
+    };
+
+    const excelData: any[][] = Array.from({ length: 13 }, () => [null, null]);
+    excelData[0] = [null, 'CTFI1']; // cabecera
+    excelData[9] = [null, '10-CT-City Tour and Cable Car - PM-'];
+    excelData[10] = [null, '10-Flamencos-Dinner'];
+    excelData[11] = [null, 'TIENE LETRERO'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [rule],
+      [],
+      [],
+      { headerRows: 9 }
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.diagnostics).toMatchObject({
+      totalNonEmptyLines: 3,
+      serviceLines: 2,
+      noteLines: 1,
+      matchedLines: 1,
+      generatedServices: 1,
+    });
+    expect(result.diagnostics.unmatchedLines).toHaveLength(2);
+    expect(result.diagnostics.unmatchedLines[0]).toMatchObject({
+      rowNumber: 11,
+      kind: 'service',
+      suggestedKeyword: 'Flamencos-Dinner',
+    });
+    expect(result.diagnostics.unmatchedLines[1]).toMatchObject({
+      rowNumber: 12,
+      kind: 'note',
+      suggestedKeyword: '',
+    });
+  });
+
+  it('sospecha un hueco entre TRF IN y TRF OUT sin servicios en el medio', () => {
+    const excelData: any[][] = Array.from({ length: 13 }, () => [null, null]);
+    excelData[9] = [new Date(2026, 10, 9), '10-Private transfer from airport to hotel - AV 105 CUZ/LPB'];
+    excelData[12] = [new Date(2026, 10, 12), '10-Private transfer from hotel to airport - LA 2401 LPB/LIM'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [transferRule('TRF IN'), transferRule('TRF OUT')],
+      [],
+      [flight('AV105', 'LLEGA A LA PAZ', '14:45'), flight('LA2401', 'SALE DE LA PAZ', '02:30')],
+      { headerRows: 9 }
+    );
+
+    expect(result.services).toHaveLength(2);
+    expect(result.diagnostics.gapWarnings).toHaveLength(1);
+    expect(result.diagnostics.gapWarnings[0].message).toContain('TRF IN');
+    expect(result.diagnostics.gapWarnings[0].message).toContain('TRF OUT');
+    expect(result.diagnostics.gapWarnings[0].message).toContain('3 días');
+  });
+
+  it('no sospecha un hueco si hay un servicio entre los traslados', () => {
+    const cityTourRule: ServiceOrderRule = {
+      id: 'city-tour',
+      keyword: 'CITY TOUR',
+      activity: 'CITY TOUR LA PAZ',
+      isActive: true,
+      order: 10,
+    };
+
+    const excelData: any[][] = Array.from({ length: 13 }, () => [null, null]);
+    excelData[9] = [new Date(2026, 10, 9), '10-Private transfer from airport to hotel - AV 105 CUZ/LPB'];
+    excelData[10] = [new Date(2026, 10, 10), '10-City Tour'];
+    excelData[12] = [new Date(2026, 10, 12), '10-Private transfer from hotel to airport - LA 2401 LPB/LIM'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [transferRule('TRF IN'), transferRule('TRF OUT'), cityTourRule],
+      [],
+      [flight('AV105', 'LLEGA A LA PAZ', '14:45'), flight('LA2401', 'SALE DE LA PAZ', '02:30')],
+      { headerRows: 9 }
+    );
+
+    expect(result.services).toHaveLength(3);
+    expect(result.diagnostics.gapWarnings).toHaveLength(0);
+  });
+
+  it('no sugiere reglas para líneas de hotel', () => {
+    const excelData: any[][] = Array.from({ length: 13 }, () => [null, null]);
+    excelData[9] = [null, '70-Inca Utama-Standard Room'];
+    excelData[10] = [null, '140-Presidente Hotel-Standard Room'];
+    excelData[11] = [null, '10-Flamencos-Dinner'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [],
+      [],
+      [],
+      { headerRows: 9, hotels: [{ name: 'INCA UTAMA' }, { name: 'PRESIDENTE' }] }
+    );
+
+    expect(result.diagnostics.hotelLines).toBe(2);
+    expect(result.diagnostics.serviceLines).toBe(1);
+    expect(result.diagnostics.unmatchedLines.filter((line) => line.kind === 'service')).toHaveLength(1);
+    const hotelLines = result.diagnostics.unmatchedLines.filter((line) => line.kind === 'hotel');
+    expect(hotelLines).toHaveLength(2);
+    hotelLines.forEach((line) => expect(line.suggestedKeyword).toBe(''));
+  });
+
+  it('usa la hora sugerida de la actividad cuando no hay vuelo', () => {
+    const cityTourRule: ServiceOrderRule = {
+      id: 'city-tour',
+      keyword: 'CITY TOUR',
+      activity: 'CITY TOUR LA PAZ',
+      isActive: true,
+      order: 10,
+    };
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '10-City Tour']],
+      1,
+      [cityTourRule],
+      [{ id: 'activity-1', name: 'CITY TOUR LA PAZ', suggestedTime: '14:00' }],
+      []
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0].hora).toBe('14:00');
+  });
+
+  it('prioriza la hora del vuelo sobre la hora sugerida de la actividad', () => {
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '10-Private transfer from airport to hotel - AV 105 CUZ/LPB']],
+      1,
+      [transferRule('TRF IN')],
+      [{ id: 'activity-2', name: 'TRF IN', suggestedTime: '09:00' }],
+      [flight('AV105', 'LLEGA A LA PAZ', '14:45')]
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0].hora).toBe('14:45');
+  });
+
+  it('no sugiere líneas de campers', () => {
+    const excelData: any[][] = Array.from({ length: 11 }, () => [null, null]);
+    excelData[9] = [null, '10-Crillon Tours Campers-4D/3N'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [],
+      [],
+      [],
+      { headerRows: 9 }
+    );
+
+    expect(result.diagnostics.serviceLines).toBe(0);
+    expect(result.diagnostics.unmatchedLines.filter((line) => line.kind === 'service')).toHaveLength(0);
+  });
+
+  it('ignora por completo las celdas verdes claras (campers/Uyuni)', () => {
+    const campersRule: ServiceOrderRule = {
+      id: 'campers-rule',
+      keyword: 'CAMPERS',
+      activity: 'CAMPERS',
+      isActive: true,
+      order: 1,
+    };
+    const excelData: any[][] = Array.from({ length: 11 }, () => [null, null]);
+    excelData[9] = [null, '10-Crillon Tours Campers-4D/3N'];
+    const greenCells = Array.from({ length: 11 }, () => [false, false]);
+    greenCells[9][1] = true;
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [campersRule],
+      [],
+      [],
+      { headerRows: 9, greenCells }
+    );
+
+    expect(result.services).toHaveLength(0);
+    expect(result.diagnostics.unmatchedLines).toHaveLength(0);
+    expect(result.diagnostics.serviceLines).toBe(0);
+  });
+
+  it('agrega un TRF sin código de vuelo y avisa para completarlo', () => {
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      [[null, '10-Private transfer from airport to hotel - Day time']],
+      1,
+      [transferRule('TRF IN')],
+      [],
+      []
+    );
+
+    expect(result.services).toHaveLength(1);
+    expect(result.services[0]).toMatchObject({ servicio: 'TRF IN', vuelo: '', hora: '' });
+    expect(result.diagnostics.manualReviewWarnings).toHaveLength(1);
+    expect(result.diagnostics.manualReviewWarnings[0].activity).toBe('TRF IN');
     expect(result.skippedTransfers).toEqual([]);
   });
 });

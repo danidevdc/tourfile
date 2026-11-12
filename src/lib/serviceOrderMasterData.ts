@@ -62,6 +62,7 @@ export interface ServiceOrderData {
   ref: string;
   nPax: string;
   hotel: string;
+  idioma?: string;
   services: ServiceItem[];
   observations?: string;
   nota?: string;

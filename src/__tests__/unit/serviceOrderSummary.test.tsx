@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CompactServiceOrderSummary as ServiceOrderSummary, type ServiceOrderSummaryProps } from '@/components/service-order/ServiceOrderSummary';
+import { ServiceOrderDesktopTable } from '@/components/service-order/ServiceOrderDesktopTable';
 import type { ServiceItem } from '@/lib/serviceOrderService';
 
 const firstService: ServiceItem = {
@@ -81,5 +82,34 @@ describe('ServiceOrderSummary', () => {
     }
     fireEvent.change(screen.getByRole('textbox', { name: 'Observaciones del servicio 1' }), { target: { value: 'Nota nueva\nSegunda línea' } });
     expect(callbacks.onChange).toHaveBeenCalledWith(0, 'observaciones', 'Nota nueva\nSegunda línea');
+  });
+
+  it('hides selection and shows the tariff field in edit mode', () => {
+    render(<ServiceOrderSummary {...props({ showSelection: false, showTarifa: true })} />);
+    expect(screen.queryByRole('checkbox', { name: 'Seleccionar todos los servicios' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Seleccionar servicio 1' })).toBeNull();
+    expect(screen.getByLabelText('Tarifa del servicio 1')).toBeTruthy();
+  });
+
+  it('disables guide, bus and driver when assignment is locked', () => {
+    render(<ServiceOrderSummary {...props({ disableAssignment: true })} />);
+    for (const label of ['Guía', 'Bus', 'Chofer']) {
+      expect(screen.getByRole('combobox', { name: `${label} del servicio 1` }).getAttribute('disabled')).not.toBeNull();
+    }
+  });
+
+  it('renders Fecha and Hora as separate desktop columns', () => {
+    render(<ServiceOrderDesktopTable {...props()} />);
+    expect(screen.getByText('Fecha')).toBeTruthy();
+    expect(screen.getByText('Hora')).toBeTruthy();
+    expect(screen.getByLabelText('Fecha del servicio 1')).toBeTruthy();
+    expect(screen.getByLabelText('Hora del servicio 1')).toBeTruthy();
+  });
+
+  it('uses edit-mode columns on the desktop table', () => {
+    render(<ServiceOrderDesktopTable {...props({ showSelection: false, showTarifa: true })} />);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText('Tarifa')).toBeTruthy();
+    expect(screen.getByLabelText('Tarifa del servicio 1')).toBeTruthy();
   });
 });

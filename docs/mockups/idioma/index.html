@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockups — Campo IDIOMA en Orden de Servicio</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============================================================= -->
+<!-- 1. ORDEN IMPRESA — OPCIÓN A: IDIOMA EN LA MISMA FILA DE FILE   -->
+<!-- ============================================================= -->
+<section class="screen" id="screen-preview">
+  <div class="screen-head">
+    <div>
+      <span class="mock-badge">MOCKUP · 1</span>
+      <h1>Orden de servicio impresa / preview — Opción A</h1>
+      <p class="sub">IDIOMA en la misma fila de FILE, como texto plano en MAYÚSCULAS. No agrega altura al documento.</p>
+    </div>
+    <span class="pill pill-nuevo">Cambio propuesto</span>
+  </div>
+
+  <div class="paper">
+    <div class="paper-title">ORDEN DE SERVICIO</div>
+
+    <div class="paper-frame">
+      <table class="info-table">
+        <tr>
+          <td class="info-label">Guía:</td>
+          <td class="info-value" colspan="3">BLADIMIR PORTUGAL</td>
+        </tr>
+        <tr class="highlight-row">
+          <td class="info-label">File:</td>
+          <td class="info-value file-value">CTFI108057</td>
+          <td class="info-label info-label-inline">Idioma:</td>
+          <td class="info-value idioma-value">
+            <span class="idioma-plain">INGLÉS</span>
+          </td>
+        </tr>
+        <tr>
+          <td class="info-label">Ref:</td>
+          <td class="info-value" colspan="3">GAZE/JUSTIN MR X 02</td>
+        </tr>
+        <tr>
+          <td class="info-label">N° Pax:</td>
+          <td class="info-value" colspan="3">2</td>
+        </tr>
+        <tr>
+          <td class="info-label">Hotel:</td>
+          <td class="info-value" colspan="3">ATIX</td>
+        </tr>
+      </table>
+
+      <table class="services-table">
+        <thead>
+          <tr>
+            <th style="width:86px">Fecha</th>
+            <th style="width:56px">Hora</th>
+            <th>Servicio</th>
+            <th style="width:78px">Vuelo</th>
+            <th style="width:90px">Guía</th>
+            <th style="width:70px">Bus</th>
+            <th style="width:85px">Chofer</th>
+            <th>Observaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="c b">12/11/2026</td><td class="c">09:30</td>
+            <td>TRF IN</td><td class="c">OB 307</td><td class="c">BLADIMIR</td><td class="c">CONT.</td><td class="c">NESTOR</td>
+            <td>VUELO LLEGA 10:40 UYU/LPB - BAJAN DIRECTO A HOTEL. TIENEN EARLY CHECK</td>
+          </tr>
+          <tr>
+            <td></td><td class="c">14:00</td>
+            <td>HD CITY+TELEFERICO+VALLE</td><td class="c">—</td><td class="c">BLADIMIR</td><td class="c">CONT.</td><td class="c">NESTOR</td><td>PM</td>
+          </tr>
+          <tr>
+            <td class="c b">13/11/2026</td><td class="c">08:30</td>
+            <td>FD TIAWANAKU</td><td class="c">—</td><td class="c">BLADIMIR</td><td class="c">CONT.</td><td class="c">NESTOR</td><td></td>
+          </tr>
+          <tr>
+            <td></td><td class="c">12:00</td>
+            <td>ALMUERZO TAYPI UTA</td><td class="c">—</td><td class="c">BLADIMIR</td><td class="c"></td><td class="c"></td><td></td>
+          </tr>
+          <tr>
+            <td class="c b">14/11/2026</td><td class="c">06:00</td>
+            <td>LA PAZ/ISLAS/KASANI</td><td class="c">—</td><td class="c">BLADIMIR</td><td class="c">CONT.</td><td class="c">NESTOR</td><td>VICENTE COPA/KASANI</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="notes">
+        <div class="note"><b>OBSERVACIONES:</b><br><span class="muted">—</span></div>
+        <div class="note"><b>NOTA:</b><br><span class="muted">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout-row">
+    <div class="annotation"><span class="line"></span>En la orden impresa el idioma va como texto plano en MAYÚSCULAS: sin tag, sin punto y sin color. El tag con color se usa solo en la app.</div>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- 2. FORMULARIO — NUEVA ORDEN / ORDEN AUTOMATIZADA               -->
+<!-- ============================================================= -->
+<section class="screen" id="screen-form">
+  <div class="screen-head">
+    <div>
+      <span class="mock-badge">MOCKUP · 2</span>
+      <h1>Nueva orden + Orden automatizada</h1>
+      <p class="sub">Selector autoseleccionado desde el archivo madre, editable y en verde cuando tiene valor.</p>
+    </div>
+    <span class="pill pill-nuevo">Cambio propuesto</span>
+  </div>
+
+  <div class="app-card">
+    <div class="app-card-title">
+      <span class="spark">✳</span> Generar orden automatizada
+      <span class="tiny-tag">modo automático</span>
+    </div>
+
+    <div class="upload-chip">
+      <span class="ok-dot"></span><span class="xls">▦</span> ORDENES 02 DE NOVIEMBRE.xlsx <span class="x">×</span>
+    </div>
+
+    <div class="form-row">
+      <div class="field" style="width:175px">
+        <label>File:*</label>
+        <div class="input-with-btn">
+          <div class="input valid">CTFI108057</div>
+          <button class="icon-btn blue">⌕</button>
+        </div>
+      </div>
+      <div class="field grow">
+        <label>Ref (Grupo):</label>
+        <div class="input valid readonly">GAZE/JUSTIN MR X 02 <span class="lock">✎</span></div>
+      </div>
+      <div class="field" style="width:78px">
+        <label>N° Pax:</label>
+        <div class="input valid readonly">2 <span class="lock">✎</span></div>
+      </div>
+      <div class="field grow">
+        <label>Hotel</label>
+        <div class="select valid">ATIX <span class="chev">⌄</span></div>
+      </div>
+
+      <div class="field" style="width:190px">
+        <label>Idioma <span class="required">*</span></label>
+        <div class="select valid idioma-select">
+          <span class="lang-tag lang-en"><span class="dot"></span>Inglés</span>
+          <span class="chev">⌄</span>
+        </div>
+        <span class="hint">detectado del archivo</span>
+      </div>
+    </div>
+
+    <div class="form-row second">
+      <div class="field" style="width:280px">
+        <label>Guía Principal*</label>
+        <div class="select">BLADIMIR PORTUGAL <span class="chev">⌄</span></div>
+      </div>
+      <div class="field" style="width:210px">
+        <label>Bus/Tipo Chofer*</label>
+        <div class="select">CONT. <span class="chev">⌄</span></div>
+      </div>
+      <div class="field" style="width:260px">
+        <label>Chofer*</label>
+        <div class="select">NESTOR <span class="chev">⌄</span></div>
+      </div>
+      <button class="generate">◉ Generar Servicios</button>
+    </div>
+
+    <div class="ask-card">
+      <div class="ask-head">
+        <span class="ask-ico">⚠</span>
+        <div>
+          <span class="ask-title">Idioma detectado no registrado</span>
+          <p>El archivo madre trae <b>«Portugués»</b>, que no está en la base de datos. ¿Querés agregarlo?</p>
+        </div>
+      </div>
+      <div class="ask-actions">
+        <button class="btn-primary">＋ Sí, agregar idioma</button>
+        <button class="btn-ghost">No, dejarlo en <span class="mono">--</span></button>
+      </div>
+      <p class="ask-note">Solo se pregunta la primera vez que aparece ese idioma. La respuesta queda guardada.</p>
+    </div>
+  </div>
+
+  <div class="side-by-side three">
+    <div class="note-card">
+      <h3>Si el usuario agrega</h3>
+      <div class="select valid idioma-select demo-select">
+        <span class="lang-tag lang-pt"><span class="dot"></span>Portugués</span>
+        <span class="chev">⌄</span>
+      </div>
+      <p>Se suma a la lista de idiomas y queda disponible para las próximas órdenes.</p>
+    </div>
+
+    <div class="note-card">
+      <h3>Si el usuario no agrega</h3>
+      <div class="select unknown idioma-select demo-select">
+        <span class="lang-tag lang-none"><span class="dot"></span>— (Sin idioma)</span>
+        <span class="chev">⌄</span>
+      </div>
+      <p>La orden se guarda con <span class="mono">--</span> y no se vuelve a preguntar por ese idioma.</p>
+    </div>
+
+    <div class="note-card">
+      <h3>Selector abierto</h3>
+      <div class="dropdown-demo">
+        <div class="dropdown-item"><span class="lang-tag lang-es"><span class="dot"></span>Español</span></div>
+        <div class="dropdown-item active"><span class="lang-tag lang-en"><span class="dot"></span>Inglés</span><span class="check">✓</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-it"><span class="dot"></span>Italiano</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-fr"><span class="dot"></span>Francés</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-de"><span class="dot"></span>Alemán</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-ja"><span class="dot"></span>Japonés</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-zh"><span class="dot"></span>Chino</span></div>
+        <div class="dropdown-item"><span class="lang-tag lang-pt"><span class="dot"></span>Portugués</span><span class="tiny-new">nuevo</span></div>
+        <div class="dropdown-sep"></div>
+        <div class="dropdown-item muted-item"><span class="lang-tag lang-none"><span class="dot"></span>— (Sin idioma)</span></div>
+        <div class="dropdown-item add-item"><span class="plus">＋</span> Otro idioma…</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- 3. EDITAR ORDEN                                                -->
+<!-- ============================================================= -->
+<section class="screen" id="screen-edit">
+  <div class="screen-head">
+    <div>
+      <span class="mock-badge">MOCKUP · 3</span>
+      <h1>Editar orden</h1>
+      <p class="sub">Mismo selector en el bloque de datos principales. Las órdenes viejas muestran «—» y no bloquean el guardado.</p>
+    </div>
+    <span class="pill pill-nuevo">Cambio propuesto</span>
+  </div>
+
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Editando Orden: CTFI108057</h2>
+      <p>Modifica los detalles y servicios de esta orden de servicio</p>
+    </div>
+
+    <div class="modal-body">
+      <div class="edit-grid">
+        <div class="field">
+          <label>File</label>
+          <div class="input">CTFI108057</div>
+        </div>
+        <div class="field">
+          <label>Ref (Grupo)</label>
+          <div class="input">GAZE/JUSTIN MR X 02</div>
+        </div>
+        <div class="field">
+          <label>Nº Pax</label>
+          <div class="input">2</div>
+        </div>
+        <div class="field">
+          <label>Hotel</label>
+          <div class="select">ATIX <span class="chev">⌄</span></div>
+        </div>
+        <div class="field new-field">
+          <label>Idioma <span class="required">*</span></label>
+          <div class="select valid idioma-select">
+            <span class="lang-tag lang-en"><span class="dot"></span>Inglés</span>
+            <span class="chev">⌄</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="legacy-note">
+        <span class="legacy-ico">ⓘ</span>
+        Orden antigua sin idioma guardado: el selector aparece como <span class="mono">—</span>. Podés completarlo o guardar igual sin romper nada.
+      </div>
+
+      <div class="edit-subtitle">Servicios de la Orden</div>
+      <div class="mini-table">
+        <div class="mini-head"><span>Fecha</span><span>Hora</span><span>Servicio</span><span>Vuelo</span><span>Guía</span><span>Bus</span><span>Chofer</span><span>Tarifa</span></div>
+        <div class="mini-row"><span>12/11/2026</span><span>09:30</span><span>TRF IN</span><span>OB 307</span><span>BLADIMIR</span><span>CONT.</span><span>NESTOR</span><span></span></div>
+        <div class="mini-row"><span></span><span>14:00</span><span>HD CITY+TELEFERICO+VALLE</span><span>—</span><span>BLADIMIR</span><span>CONT.</span><span>NESTOR</span><span></span></div>
+        <div class="mini-row"><span>13/11/2026</span><span>08:30</span><span>FD TIAWANAKU</span><span>—</span><span>BLADIMIR</span><span>CONT.</span><span>NESTOR</span><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================= -->
+<!-- 4. TABLA GENERAL + TARJETA MÓVIL                               -->
+<!-- ============================================================= -->
+<section class="screen" id="screen-table">
+  <div class="screen-head">
+    <div>
+      <span class="mock-badge">MOCKUP · 4</span>
+      <h1>Tabla general — columna Idioma</h1>
+      <p class="sub">Nueva columna con tag de color entre Responsable(s) y Estado. En móvil el tag va en la tarjeta.</p>
+    </div>
+    <span class="pill pill-nuevo">Cambio propuesto</span>
+  </div>
+
+  <div class="table-card">
+    <table class="general-table">
+      <thead>
+        <tr>
+          <th style="width:40px"><span class="cb"></span></th>
+          <th>Nombre de la Orden <span class="sort">↕</span></th>
+          <th>Responsable(s)</th>
+          <th class="new-col">Idioma <span class="sort">↕</span></th>
+          <th>Estado <span class="sort">↕</span></th>
+          <th>Creado Por <span class="sort">↕</span></th>
+          <th>Fecha de registro <span class="sort">↕</span></th>
+          <th style="width:210px">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="cb"></span></td>
+          <td class="bold">CTFI108057 11-12 NOV <span class="chev-sm">⌄</span></td>
+          <td>
+            <span class="person person-guide">● BLADIMIR</span>
+            <span class="person person-driver">● NESTOR</span>
+          </td>
+          <td class="new-col"><span class="lang-tag lang-en"><span class="dot"></span>Inglés</span></td>
+          <td><span class="status status-creado">Creado</span></td>
+          <td class="muted">operaciones@tourfile.com</td>
+          <td>11/11/2026</td>
+          <td class="actions"><span class="act">◉</span><span class="act">✎</span><span class="act">↓</span><span class="act">🖨</span></td>
+        </tr>
+        <tr>
+          <td><span class="cb"></span></td>
+          <td class="bold">CTFI112235 03-08 NOV <span class="chev-sm">⌄</span></td>
+          <td>
+            <span class="person person-guide">● CAROLA</span>
+            <span class="person person-driver">● JHONNY</span>
+          </td>
+          <td class="new-col"><span class="lang-tag lang-es"><span class="dot"></span>Español</span></td>
+          <td><span class="status status-editado">Editado</span></td>
+          <td class="muted">rosmery@tourfile.com</td>
+          <td>10/11/2026</td>
+          <td class="actions"><span class="act">◉</span><span class="act">✎</span><span class="act">↓</span><span class="act">🖨</span></td>
+        </tr>
+        <tr>
+          <td><span class="cb"></span></td>
+          <td class="bold">CTFI112236 03-08 NOV <span class="chev-sm">⌄</span></td>
+          <td>
+            <span class="person person-guide">● CAROLA</span>
+          </td>
+          <td class="new-col"><span class="lang-tag lang-de"><span class="dot"></span>Alemán</span></td>
+          <td><span class="status status-excel">Excel</span></td>
+          <td class="muted">rosmery@tourfile.com</td>
+          <td>10/11/2026</td>
+          <td class="actions"><span class="act">◉</span><span class="act">✎</span><span class="act">↓</span><span class="act">🖨</span></td>
+        </tr>
+        <tr>
+          <td><span class="cb"></span></td>
+          <td class="bold">CTFI105500 20-25 OCT <span class="chev-sm">⌄</span></td>
+          <td>
+            <span class="person person-guide">● ANA</span>
+            <span class="person person-driver">● PEDRO</span>
+          </td>
+          <td class="new-col"><span class="lang-tag lang-none"><span class="dot"></span>—</span></td>
+          <td><span class="status status-hecho">Enviado</span></td>
+          <td class="muted">operaciones@tourfile.com</td>
+          <td>19/10/2026</td>
+          <td class="actions"><span class="act">◉</span><span class="act">✎</span><span class="act">↓</span><span class="act">🖨</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span class="muted">La fila 4 es una orden vieja: no tiene idioma guardado y muestra «—» sin errores.</span>
+    </div>
+  </div>
+
+  <div class="mobile-row">
+    <div class="mobile-card">
+      <div class="mc-top">
+        <span class="cb"></span>
+        <div class="mc-name">CTFI108057 11-12 NOV <span class="chev-sm">⌄</span></div>
+        <span class="status status-creado">Creado</span>
+      </div>
+      <div class="mc-sub">
+        <span class="person person-guide">● BLADIMIR</span>
+        <span class="person person-driver">● NESTOR</span>
+        <span class="lang-tag lang-en"><span class="dot"></span>Inglés</span>
+      </div>
+      <div class="mc-actions"><span class="act">◉</span><span class="act">✎</span><span class="act">↓</span><span class="act">🖨</span></div>
+    </div>
+    <div class="note-card">
+      <h3>Móvil</h3>
+      <p>No se agrega columna: el tag de idioma aparece en la línea de responsables, junto a guía y chofer.</p>
+    </div>
+  </div>
+  <div class="spacer"></div>
+</section>
+
+<!-- ============================================================= -->
+<!-- 5. ESTADOS DEL CAMPO                                           -->
+<!-- ============================================================= -->
+<section class="screen" id="screen-states">
+  <div class="screen-head">
+    <div>
+      <span class="mock-badge">MOCKUP · 5</span>
+      <h1>Estados del selector de idioma</h1>
+      <p class="sub">Detección automática, idioma desconocido y orden antigua.</p>
+    </div>
+  </div>
+
+  <div class="states-grid">
+    <div class="state-card">
+      <div class="state-badge ok">✓ Detectado</div>
+      <label>Idioma <span class="required">*</span></label>
+      <div class="select valid idioma-select">
+        <span class="lang-tag lang-en"><span class="dot"></span>Inglés</span><span class="chev">⌄</span>
+      </div>
+      <p>El Excel madre trae «Ingles» en la fila 9. Se normaliza a <b>Inglés</b> y queda válido.</p>
+    </div>
+
+    <div class="state-card">
+      <div class="state-badge warn">⚠ No registrado</div>
+      <label>Idioma <span class="required">*</span></label>
+      <div class="select idioma-select unknown">
+        <span class="lang-tag lang-none"><span class="dot"></span>— (Sin idioma)</span><span class="chev">⌄</span>
+      </div>
+      <div class="inline-warn">«Portugués» no está en la base. Se dejó en <span class="mono">--</span>; podés elegir, escribir otro o guardar sin idioma.</div>
+    </div>
+
+    <div class="state-card">
+      <div class="state-badge legacy">◷ Orden antigua</div>
+      <label>Idioma</label>
+      <div class="select idioma-select">
+        <span class="lang-tag lang-none"><span class="dot"></span>—</span><span class="chev">⌄</span>
+      </div>
+      <p>Sin dato en Firestore. Se muestra «—» y no bloquea la edición ni el guardado.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
