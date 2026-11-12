@@ -14,6 +14,31 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.
 - Nuevo módulo `estadisticas` en «Asignar Módulos por Usuario». El administrador lo tiene disponible por defecto; los demás usuarios podrán recibirlo cuando se habilite la ruta del módulo.
 
+## [3.7.0] - 2026-11-12
+
+### Idioma en órdenes de servicio
+
+- Selector de idioma con siete idiomas base, opción sin idioma (`--`) e idiomas personalizados.
+- Detección automática del idioma desde el Excel, catálogo compartido en Firestore y decisiones persistentes para idiomas no agregados.
+- El idioma se conserva en la edición, la tabla, la vista previa, la impresión y la exportación.
+
+### Motor de órdenes automatizadas
+
+- Reglas con variantes separadas por `|` y normalización de textos.
+- Detección de servicios posiblemente omitidos y sugerencias de variantes para diferencias AM/PM o de escritura.
+- Exclusión de líneas de campers/Uyuni y de hoteles; validación de traslados y vuelos.
+- Horas automáticas desde la actividad, manteniendo la hora del vuelo como prioridad.
+
+### Edición y resumen
+
+- Formulario responsive con Ref flexible y N° Pax compacto en pantalla dividida.
+- Resumen compacto por día en edición y columnas separadas de Fecha y Hora en escritorio.
+- Hora de registro visible en la tabla web de órdenes.
+
+### Seguridad
+
+- Reglas de Firestore para el catálogo de idiomas y las decisiones de idioma.
+
 ## [3.6.1] - 2026-10-30
 
 ### Resumen de servicios adaptable
