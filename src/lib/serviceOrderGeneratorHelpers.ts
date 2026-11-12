@@ -74,7 +74,6 @@ export function extractIdiomaFromExcelData(
   if (!excelData?.length || fileColumnIndex < 0) return '';
 
   const maxRows = Math.min(excelData.length, 30);
-  let fallback = '';
 
   for (let i = 0; i < maxRows; i++) {
     const row = excelData[i];
@@ -85,29 +84,29 @@ export function extractIdiomaFromExcelData(
       if (cell === null || cell === undefined) continue;
       if (!isIdiomaLabel(String(cell))) continue;
 
+      // La columna del propio file es la fuente segura. En un bloque con varios
+      // files, las celdas a la derecha de "IDIOMA" pueden pertenecer a otro file.
       const candidates = [
-        // La columna del propio file manda: en archivos con varios files en el
-        // mismo bloque, la celda a la derecha de "IDIOMA" es la del primer file.
         row[fileColumnIndex],
-        row[j + 1],
-        row[j + 2],
-        excelData[i + 1]?.[j],
         excelData[i + 1]?.[fileColumnIndex],
-        row[fileColumnIndex + 1],
       ];
+
+      // Si la etiqueta está en la misma columna que el file (cabecera de un
+      // solo file), el valor suele estar a su derecha. No se usa este atajo
+      // cuando la etiqueta y el file están en columnas distintas.
+      if (fileColumnIndex === j) {
+        candidates.push(row[j + 1], row[j + 2]);
+      }
 
       for (const candidate of candidates) {
         if (candidate === null || candidate === undefined) continue;
         const text = String(candidate).trim();
         if (!text || isHeaderLike(text)) continue;
-
-        if (canonicalIdioma(text)) return detectedIdiomaValue(text);
-        if (!fallback && isPlausibleIdioma(text)) fallback = text;
+        if (!isPlausibleIdioma(text)) continue;
+        return detectedIdiomaValue(text);
       }
     }
   }
-
-  if (fallback) return detectedIdiomaValue(fallback);
 
   // Sin etiqueta: algunos archivos traen el idioma como un valor suelto en la
   // columna del file. Solo se acepta si coincide con un idioma conocido.

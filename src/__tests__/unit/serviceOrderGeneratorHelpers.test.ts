@@ -159,6 +159,24 @@ describe('extractIdiomaFromExcelData', () => {
     expect(extractIdiomaFromExcelData(excelData, 3)).toBe('ALEMÁN');
   });
 
+  it('prioriza un idioma personalizado del propio file sobre el de otro file', () => {
+    const excelData: ExcelMatrix = [
+      ['N° DE FILE', null, 'CTFI1', 'CTFI2'],
+      ['REFERENCIA', null, 'GRUPO 1', 'GRUPO 2'],
+      ['IDIOMA', null, 'Inglés', 'Portugués'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 3)).toBe('Portugués');
+  });
+
+  it('no hereda el idioma de otro file cuando la celda propia está vacía', () => {
+    const excelData: ExcelMatrix = [
+      ['N° DE FILE', null, 'CTFI1', 'CTFI2'],
+      ['REFERENCIA', null, 'GRUPO 1', 'GRUPO 2'],
+      ['IDIOMA', null, 'Inglés', ''],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 3)).toBe('');
+  });
+
   it('no confunde una fecha ni otra etiqueta con el idioma', () => {
     const excelData: ExcelMatrix = [
       ['CTFI1'],
@@ -187,6 +205,17 @@ describe('findFileInExcelData con idioma', () => {
     const result = findFileInExcelData(excelData, 'CTFI1', hotels);
     expect(result.found).toBe(true);
     if (result.found) expect(result.idioma).toBe('INGLÉS');
+  });
+
+  it('no asigna a un file el idioma de otro file del mismo bloque', () => {
+    const excelData: ExcelMatrix = [
+      ['N° DE FILE', null, 'CTFI1', 'CTFI2'],
+      ['REFERENCIA', null, 'GRUPO 1', 'GRUPO 2'],
+      ['IDIOMA', null, 'Inglés', 'Portugués'],
+    ];
+    const result = findFileInExcelData(excelData, 'CTFI2', hotels);
+    expect(result.found).toBe(true);
+    if (result.found) expect(result.idioma).toBe('Portugués');
   });
 
   it('lee el idioma de un file ubicado lejos de la columna de etiquetas', () => {

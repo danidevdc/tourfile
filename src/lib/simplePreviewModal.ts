@@ -7,6 +7,15 @@ import { idiomaPlain } from "./idioma";
 import type { StoredServiceOrder } from "./serviceOrderStorage";
 import { copiarVistaPreviaAlClipboard, previewImageWasSent } from "./copyPreview";
 
+function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
     const { guia, file, ref, nPax, hotel, idioma, services, observations, nota } = orderData;
 
@@ -32,11 +41,11 @@ const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
 
 
     const infoRows = `
-        <tr><td class="info-label">Guía:</td><td class="info-value" colspan="3">${displayGuide}</td></tr>
-        <tr><td class="info-label">File:</td><td class="info-value file-value">${file || '—'}</td><td class="info-label info-label-inline">Idioma:</td><td class="info-value idioma-value">${idiomaPlain(idioma)}</td></tr>
-        <tr><td class="info-label">Ref:</td><td class="info-value" colspan="3">${ref || '—'}</td></tr>
-        <tr><td class="info-label">Nº Pax:</td><td class="info-value" colspan="3">${nPax || '—'}</td></tr>
-        <tr><td class="info-label">Hotel:</td><td class="info-value" colspan="3">${hotel || '—'}</td></tr>
+        <tr><td class="info-label">Guía:</td><td class="info-value" colspan="3">${escapeHtml(displayGuide)}</td></tr>
+        <tr><td class="info-label">File:</td><td class="info-value file-value">${escapeHtml(file || '—')}</td><td class="info-label info-label-inline">Idioma:</td><td class="info-value idioma-value">${escapeHtml(idiomaPlain(idioma))}</td></tr>
+        <tr><td class="info-label">Ref:</td><td class="info-value" colspan="3">${escapeHtml(ref || '—')}</td></tr>
+        <tr><td class="info-label">Nº Pax:</td><td class="info-value" colspan="3">${escapeHtml(nPax || '—')}</td></tr>
+        <tr><td class="info-label">Hotel:</td><td class="info-value" colspan="3">${escapeHtml(hotel || '—')}</td></tr>
     `;
 
     const sortedServices = [...(services || [])].sort((a, b) => {
@@ -64,14 +73,14 @@ const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
         
         return `
             <tr class="service-row">
-                <td class="date-cell">${showDate ? (s.fecha || "") : ""}</td>
-                <td class="time-cell">${s.hora || ''}</td>
-                <td class="service-cell">${s.servicio || ''}</td>
-                <td class="flight-cell">${s.vuelo || "—"}</td>
-                <td class="guide-cell">${guiaFirstName}</td>
-                <td class="bus-cell">${s.bus || ''}</td>
-                <td class="driver-cell">${choferFirstName}</td>
-                <td class="obs-cell">${s.observaciones || ''}</td>
+                <td class="date-cell">${showDate ? escapeHtml(s.fecha || "") : ""}</td>
+                <td class="time-cell">${escapeHtml(s.hora || '')}</td>
+                <td class="service-cell">${escapeHtml(s.servicio || '')}</td>
+                <td class="flight-cell">${escapeHtml(s.vuelo || "—")}</td>
+                <td class="guide-cell">${escapeHtml(guiaFirstName)}</td>
+                <td class="bus-cell">${escapeHtml(s.bus || '')}</td>
+                <td class="driver-cell">${escapeHtml(choferFirstName)}</td>
+                <td class="obs-cell">${escapeHtml(s.observaciones || '')}</td>
             </tr>
         `;
     }).join('');
@@ -99,11 +108,11 @@ const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
         <div class="notes-section">
             <div class="notes-block">
                 <div class="notes-title">OBSERVACIONES:</div>
-                <div class="notes-content">${observations || '—'}</div>
+                <div class="notes-content">${escapeHtml(observations || '—')}</div>
             </div>
             <div class="notes-block">
                 <div class="notes-title">NOTA:</div>
-                <div class="notes-content">${nota || '—'}</div>
+                <div class="notes-content">${escapeHtml(nota || '—')}</div>
             </div>
         </div>
     `;
