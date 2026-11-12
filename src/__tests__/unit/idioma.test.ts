@@ -7,6 +7,7 @@ import {
   canonicalIdioma,
   detectedIdiomaValue,
   getBuiltinIdiomaOptions,
+  idiomaBadgeColors,
   idiomaColor,
   idiomaLabel,
   idiomaPlain,
@@ -59,6 +60,16 @@ describe('idioma helpers', () => {
     expect(idiomaColor('INGLÉS')).toBe(SERVICE_ORDER_IDIOMA_COLORS['INGLÉS']);
     expect(idiomaColor('Portugués')).toMatch(/^#[0-9a-f]{6}$/i);
     expect(idiomaColor(IDIOMA_NONE)).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it('usa una paleta oscura para los tags en modo nocturno', () => {
+    const light = idiomaBadgeColors('INGLÉS');
+    const dark = idiomaBadgeColors('INGLÉS', true);
+    expect(dark).not.toEqual(light);
+    expect(dark.text).toBe('#bae6fd');
+    expect(dark.background).toMatch(/^rgba\(/);
+    expect(idiomaBadgeColors('Portugués', true).background).toMatch(/^rgba\(/);
+    expect(idiomaBadgeColors(IDIOMA_NONE, true).background).toMatch(/^rgba\(/);
   });
 
   it('detecta la etiqueta IDIOMA con dos puntos o espacios', () => {

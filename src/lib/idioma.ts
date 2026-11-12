@@ -75,6 +75,16 @@ const SERVICE_ORDER_IDIOMA_BADGE_COLORS: Record<ServiceOrderIdioma, IdiomaBadgeC
   'CHINO': { text: '#334155', background: '#e2e8f0', border: '#cbd5e1', dot: '#475569' },
 };
 
+const SERVICE_ORDER_IDIOMA_BADGE_COLORS_DARK: Record<ServiceOrderIdioma, IdiomaBadgeColors> = {
+  'ESPAÑOL': { text: '#fde68a', background: 'rgba(234,179,8,0.16)', border: 'rgba(234,179,8,0.38)', dot: '#facc15' },
+  'INGLÉS': { text: '#bae6fd', background: 'rgba(9,145,234,0.20)', border: 'rgba(9,145,234,0.45)', dot: '#38bdf8' },
+  'ITALIANO': { text: '#bbf7d0', background: 'rgba(22,163,74,0.20)', border: 'rgba(22,163,74,0.45)', dot: '#4ade80' },
+  'FRANCÉS': { text: '#fbcfe8', background: 'rgba(219,39,119,0.20)', border: 'rgba(219,39,119,0.45)', dot: '#f472b6' },
+  'ALEMÁN': { text: '#ddd6fe', background: 'rgba(124,58,237,0.22)', border: 'rgba(124,58,237,0.45)', dot: '#a78bfa' },
+  'JAPONÉS': { text: '#fecaca', background: 'rgba(239,68,68,0.20)', border: 'rgba(239,68,68,0.45)', dot: '#f87171' },
+  'CHINO': { text: '#e2e8f0', background: 'rgba(71,85,105,0.35)', border: 'rgba(148,163,184,0.35)', dot: '#cbd5e1' },
+};
+
 const CUSTOM_IDIOMA_BADGE_COLORS: IdiomaBadgeColors[] = [
   { text: '#0f766e', background: '#ccfbf1', border: '#99f6e4', dot: '#0f766e' },
   { text: '#b45309', background: '#fef3c7', border: '#fde68a', dot: '#d97706' },
@@ -86,10 +96,28 @@ const CUSTOM_IDIOMA_BADGE_COLORS: IdiomaBadgeColors[] = [
   { text: '#1d4ed8', background: '#dbeafe', border: '#bfdbfe', dot: '#2563eb' },
 ];
 
+const CUSTOM_IDIOMA_BADGE_COLORS_DARK: IdiomaBadgeColors[] = [
+  { text: '#99f6e4', background: 'rgba(13,148,136,0.22)', border: 'rgba(45,212,191,0.40)', dot: '#2dd4bf' },
+  { text: '#fde68a', background: 'rgba(217,119,6,0.22)', border: 'rgba(251,191,36,0.40)', dot: '#fbbf24' },
+  { text: '#fecdd3', background: 'rgba(225,29,72,0.22)', border: 'rgba(251,113,133,0.40)', dot: '#fb7185' },
+  { text: '#c7d2fe', background: 'rgba(79,70,229,0.24)', border: 'rgba(129,140,248,0.42)', dot: '#818cf8' },
+  { text: '#a5f3fc', background: 'rgba(8,145,178,0.22)', border: 'rgba(34,211,238,0.40)', dot: '#22d3ee' },
+  { text: '#d9f99d', background: 'rgba(101,163,13,0.22)', border: 'rgba(163,230,53,0.40)', dot: '#a3e635' },
+  { text: '#fecdd3', background: 'rgba(190,18,60,0.22)', border: 'rgba(251,113,133,0.40)', dot: '#fb7185' },
+  { text: '#bfdbfe', background: 'rgba(37,99,235,0.22)', border: 'rgba(96,165,250,0.40)', dot: '#60a5fa' },
+];
+
 const NONE_IDIOMA_BADGE_COLORS: IdiomaBadgeColors = {
   text: '#475569',
   background: '#f1f5f9',
   border: '#e2e8f0',
+  dot: '#94a3b8',
+};
+
+const NONE_IDIOMA_BADGE_COLORS_DARK: IdiomaBadgeColors = {
+  text: '#cbd5e1',
+  background: 'rgba(100,116,139,0.22)',
+  border: 'rgba(148,163,184,0.35)',
   dot: '#94a3b8',
 };
 
@@ -187,14 +215,22 @@ export function idiomaColor(value: string | null | undefined): string {
 }
 
 /** Par texto/fondo/borde/punto del tag, con contraste AA en claro y oscuro. */
-export function idiomaBadgeColors(value: string | null | undefined): IdiomaBadgeColors {
+export function idiomaBadgeColors(
+  value: string | null | undefined,
+  dark = false
+): IdiomaBadgeColors {
   const trimmed = (value || '').trim();
-  if (!trimmed || trimmed === IDIOMA_NONE) return NONE_IDIOMA_BADGE_COLORS;
+  if (!trimmed || trimmed === IDIOMA_NONE) {
+    return dark ? NONE_IDIOMA_BADGE_COLORS_DARK : NONE_IDIOMA_BADGE_COLORS;
+  }
 
   const canonical = canonicalIdioma(trimmed);
-  if (canonical) return SERVICE_ORDER_IDIOMA_BADGE_COLORS[canonical];
+  if (canonical) {
+    return (dark ? SERVICE_ORDER_IDIOMA_BADGE_COLORS_DARK : SERVICE_ORDER_IDIOMA_BADGE_COLORS)[canonical];
+  }
 
-  return CUSTOM_IDIOMA_BADGE_COLORS[hashIdioma(trimmed) % CUSTOM_IDIOMA_BADGE_COLORS.length];
+  const index = hashIdioma(trimmed) % CUSTOM_IDIOMA_BADGE_COLORS.length;
+  return (dark ? CUSTOM_IDIOMA_BADGE_COLORS_DARK : CUSTOM_IDIOMA_BADGE_COLORS)[index];
 }
 
 /** Detecta la etiqueta "IDIOMA" del archivo madre, tolerando "IDIOMA:". */

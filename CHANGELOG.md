@@ -20,6 +20,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - El idioma de un file ya no hereda el valor de otro file del mismo bloque cuando el propio es personalizado o está vacío.
 - La vista previa simple escapa los datos de la orden antes de insertarlos como HTML, evitando inyección de contenido.
+- Los tags de idioma usan una paleta oscura con contraste adecuado en modo nocturno.
 
 ## [3.7.0] - 2026-11-12
 

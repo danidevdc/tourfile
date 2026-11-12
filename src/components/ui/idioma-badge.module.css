@@ -1,0 +1,19 @@
+.badge {
+  color: var(--idioma-text);
+  background-color: var(--idioma-bg);
+  border-color: var(--idioma-border);
+}
+
+.dot {
+  background-color: var(--idioma-dot);
+}
+
+:global(.dark) .badge {
+  color: var(--idioma-dark-text);
+  background-color: var(--idioma-dark-bg);
+  border-color: var(--idioma-dark-border);
+}
+
+:global(.dark) .dot {
+  background-color: var(--idioma-dark-dot);
+}
