@@ -5,6 +5,7 @@ import { useMemo, useEffect, useState, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { CSSProperties, TouchEvent } from "react";
 import { parseDateDDMMYYYY } from "@/lib/formatters";
+import { idiomaPlain } from "@/lib/idioma";
 import { FaWhatsapp } from "react-icons/fa";
 
 import { type StoredServiceOrder } from "@/lib/serviceOrderStorage";
@@ -235,23 +236,25 @@ function PrintableView({ order, onClose, showCopyButton, onStatusUpdate }: { ord
                   <TableBody>
                     <TableRow className="hover:bg-white border-none">
                       <TableCell className="font-bold text-black text-xs pt-[5px] pb-[8px] px-[7px] h-auto w-24 align-middle whitespace-nowrap">Guía:</TableCell>
-                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{processedData.displayGuide || "—"}</TableCell>
+                      <TableCell colSpan={3} className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{processedData.displayGuide || "—"}</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-white border-none">
                       <TableCell className="font-bold text-black text-xs pt-[5px] pb-[8px] px-[7px] h-auto align-middle">File:</TableCell>
-                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.file || "—"}</TableCell>
+                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle w-[58%]">{data.file || "—"}</TableCell>
+                      <TableCell className="font-bold text-black text-xs pt-[5px] pb-[8px] px-[7px] h-auto align-middle whitespace-nowrap w-[84px]">Idioma:</TableCell>
+                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle w-[200px] font-semibold whitespace-nowrap tracking-[0.04em]">{idiomaPlain(data.idioma)}</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-white border-none">
                       <TableCell className="font-bold text-black text-xs pt-[5px] pb-[8px] px-[7px] h-auto align-middle">Ref:</TableCell>
-                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.ref || "—"}</TableCell>
+                      <TableCell colSpan={3} className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.ref || "—"}</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-white border-none">
                       <TableCell className="font-bold text-black text-xs py-2 px-[7px] h-auto align-middle">Nº Pax:</TableCell>
-                      <TableCell className="text-xs py-2 px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.nPax || "—"}</TableCell>
+                      <TableCell colSpan={3} className="text-xs py-2 px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.nPax || "—"}</TableCell>
                     </TableRow>
                     <TableRow className="hover:bg-white border-none">
                       <TableCell className="font-bold text-black text-xs pt-[5px] pb-[8px] px-[7px] h-auto align-middle">Hotel:</TableCell>
-                      <TableCell className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.hotel || "—"}</TableCell>
+                      <TableCell colSpan={3} className="text-xs pt-[5px] pb-[8px] px-[7px] h-auto border border-gray-300 rounded-md bg-gray-50 align-middle">{data.hotel || "—"}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>

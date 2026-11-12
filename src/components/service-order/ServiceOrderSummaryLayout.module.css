@@ -73,6 +73,10 @@
 
 .dayAlt .dateRail { background: var(--summary-rail-alt); }
 .dateRail > :global([role="checkbox"]) { grid-row: 1 / 4; }
+.dateRailNoSelection { grid-template-columns: minmax(0, 1fr); }
+.dateRailNoSelection .dateControl,
+.dateRailNoSelection .weekday,
+.dateRailNoSelection .timeInput { grid-column: 1; }
 
 .dateControl {
   position: relative;
@@ -129,6 +133,8 @@
 .field { min-width: 0; }
 .field:nth-child(n + 4) { border-top: 1px solid hsl(var(--primary) / 0.1); padding-top: 3px; }
 .fieldLabel { display: block; color: var(--summary-muted); font-size: 11px; line-height: 13px; }
+.tarifaField { grid-column: 1 / -1; }
+.tarifaInput { text-align: right; font-variant-numeric: tabular-nums; }
 
 .control {
   width: 100%;
@@ -173,6 +179,7 @@
 }
 
 .remove:hover { background: #ffe9ee; color: #bc253b; box-shadow: none; transform: none; }
+.remove:disabled { opacity: 0.4; cursor: not-allowed; }
 :global(.dark) .remove { border-color: #793546; background: #3e202d; color: #ff94a5; }
 .empty { padding: 24px; color: var(--summary-muted); text-align: center; font-size: 14px; }
 

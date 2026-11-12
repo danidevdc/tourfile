@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findFileInExcelData, sortServiceItems, type ExcelMatrix } from '@/lib/serviceOrderGeneratorHelpers';
+import { extractIdiomaFromExcelData, findFileInExcelData, sortServiceItems, type ExcelCell, type ExcelMatrix } from '@/lib/serviceOrderGeneratorHelpers';
 import type { Hotel } from '@/lib/serviceOrderService';
 import type { ServiceItem } from '@/lib/serviceOrderService';
 
@@ -108,6 +108,116 @@ describe('findFileInExcelData', () => {
     const result = findFileInExcelData(excelData, 'CTFI1', hotels);
     expect(result.found).toBe(true);
     if (result.found) expect(result.hotelName).toBe('');
+  });
+});
+
+describe('extractIdiomaFromExcelData', () => {
+  it('lee IDIOMA de la cabecera y lo normaliza a su valor canónico', () => {
+    const excelData: ExcelMatrix = [
+      [null, 'N° DE FILE', 'CTFI1'],
+      [null, 'REFERENCIA', 'GRUPO'],
+      [null, 'GUIA', 'ANA'],
+      [null, 'IDIOMA', 'Ingles'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 2)).toBe('INGLÉS');
+  });
+
+  it('acepta la etiqueta con dos puntos y el valor debajo', () => {
+    const excelData: ExcelMatrix = [
+      ['CTFI1'],
+      ['IDIOMA:'],
+      ['Alemán'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 0)).toBe('ALEMÁN');
+  });
+
+  it('devuelve el texto crudo cuando el idioma no está en la base', () => {
+    const excelData: ExcelMatrix = [
+      ['CTFI1'],
+      ['IDIOMA', 'Portugués'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 0)).toBe('Portugués');
+  });
+
+  it('encuentra un idioma conocido en la columna del file aunque no haya etiqueta', () => {
+    const excelData: ExcelMatrix = [
+      ['CTFI1'],
+      ['GRUPO'],
+      ['Ingles'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 0)).toBe('INGLÉS');
+  });
+
+  it('elige el idioma de la columna del file cuando hay varios files en el mismo bloque', () => {
+    const excelData: ExcelMatrix = [
+      ['N° DE FILE', null, 'CTFI1', 'CTFI2'],
+      ['REFERENCIA', null, 'GRUPO 1', 'GRUPO 2'],
+      ['GUIA', null, 'ANA', 'LUIS'],
+      ['IDIOMA', null, 'Inglés', 'Alemán'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 2)).toBe('INGLÉS');
+    expect(extractIdiomaFromExcelData(excelData, 3)).toBe('ALEMÁN');
+  });
+
+  it('no confunde una fecha ni otra etiqueta con el idioma', () => {
+    const excelData: ExcelMatrix = [
+      ['CTFI1'],
+      ['IDIOMA', '03/11/2026'],
+      ['GUIA', 'ANA'],
+    ];
+    expect(extractIdiomaFromExcelData(excelData, 0)).toBe('');
+  });
+
+  it('devuelve vacío cuando no hay ningún dato de idioma', () => {
+    const excelData: ExcelMatrix = [['CTFI1'], ['GRUPO'], ['10']];
+    expect(extractIdiomaFromExcelData(excelData, 0)).toBe('');
+  });
+});
+
+describe('findFileInExcelData con idioma', () => {
+  const hotels: Hotel[] = [{ id: '1', name: 'ATIX' }];
+
+  it('incluye el idioma detectado en el resultado de la búsqueda', () => {
+    const excelData: ExcelMatrix = [
+      ['N° DE FILE', 'CTFI1'],
+      ['REFERENCIA', 'GRUPO'],
+      ['GUIA', 'ANA'],
+      ['IDIOMA', 'Inglés'],
+    ];
+    const result = findFileInExcelData(excelData, 'CTFI1', hotels);
+    expect(result.found).toBe(true);
+    if (result.found) expect(result.idioma).toBe('INGLÉS');
+  });
+
+  it('lee el idioma de un file ubicado lejos de la columna de etiquetas', () => {
+    const columns = 64;
+    const excelData: ExcelMatrix = Array.from({ length: 9 }, (_, row) => {
+      const rowData: ExcelCell[] = new Array(columns).fill(null);
+      if (row === 0) rowData[0] = 'N° DE FILE';
+      if (row === 1) rowData[0] = 'REFERENCIA';
+      if (row === 5) rowData[0] = 'N° PAX';
+      if (row === 7) rowData[0] = 'GUIA';
+      if (row === 8) rowData[0] = 'IDIOMA';
+      return rowData;
+    });
+
+    // File buscado en una columna lejana (como en el archivo madre real).
+    excelData[0][62] = 'CTFI105793';
+    excelData[1][62] = 'GRUPO';
+    excelData[5][62] = 2;
+    excelData[8][62] = 'Ingles';
+
+    // Otro file en la columna 1 con un idioma distinto: no debe ganar.
+    excelData[0][1] = 'OTRO';
+    excelData[8][1] = 'Alemán';
+
+    const result = findFileInExcelData(excelData, 'CTFI105793', []);
+    expect(result.found).toBe(true);
+    if (result.found) {
+      expect(result.idioma).toBe('INGLÉS');
+      expect(result.groupName).toBe('GRUPO');
+      expect(result.pax).toBe('2');
+    }
   });
 });
 

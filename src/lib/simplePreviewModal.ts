@@ -3,11 +3,12 @@
 "use client";
 
 import { parseDateDDMMYYYY } from "./formatters";
+import { idiomaPlain } from "./idioma";
 import type { StoredServiceOrder } from "./serviceOrderStorage";
 import { copiarVistaPreviaAlClipboard, previewImageWasSent } from "./copyPreview";
 
 const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
-    const { guia, file, ref, nPax, hotel, services, observations, nota } = orderData;
+    const { guia, file, ref, nPax, hotel, idioma, services, observations, nota } = orderData;
 
     // Collect all unique guides from services, including the main guide
     const allGuides = new Set<string>();
@@ -31,11 +32,11 @@ const generateOrderHtml = (orderData: StoredServiceOrder['data']): string => {
 
 
     const infoRows = `
-        <tr><td class="info-label">Guía:</td><td class="info-value">${displayGuide}</td></tr>
-        <tr><td class="info-label">File:</td><td class="info-value">${file || '—'}</td></tr>
-        <tr><td class="info-label">Ref:</td><td class="info-value">${ref || '—'}</td></tr>
-        <tr><td class="info-label">Nº Pax:</td><td class="info-value">${nPax || '—'}</td></tr>
-        <tr><td class="info-label">Hotel:</td><td class="info-value">${hotel || '—'}</td></tr>
+        <tr><td class="info-label">Guía:</td><td class="info-value" colspan="3">${displayGuide}</td></tr>
+        <tr><td class="info-label">File:</td><td class="info-value file-value">${file || '—'}</td><td class="info-label info-label-inline">Idioma:</td><td class="info-value idioma-value">${idiomaPlain(idioma)}</td></tr>
+        <tr><td class="info-label">Ref:</td><td class="info-value" colspan="3">${ref || '—'}</td></tr>
+        <tr><td class="info-label">Nº Pax:</td><td class="info-value" colspan="3">${nPax || '—'}</td></tr>
+        <tr><td class="info-label">Hotel:</td><td class="info-value" colspan="3">${hotel || '—'}</td></tr>
     `;
 
     const sortedServices = [...(services || [])].sort((a, b) => {
@@ -162,6 +163,9 @@ export function showSimplePreviewModal(order: StoredServiceOrder, onStatusUpdate
         .orden-table th, .orden-table td { padding: 8px 8px; vertical-align: middle; word-wrap: break-word; }
         .info-table td.info-label { font-weight: bold; background: ${isDarkMode ? '#1f2937' : '#f0f0f0'}; width: 80px; border: 1px solid ${isDarkMode ? '#4b5563' : '#ccc'}; }
         .info-table td.info-value { font-weight: 500; background: ${isDarkMode ? '#111827' : '#ffffff'}; border: 1px solid ${isDarkMode ? '#4b5563' : '#ccc'}; border-left: none; }
+        .info-table td.info-label-inline { width: 84px; padding-left: 14px; }
+        .info-table td.file-value { width: 58%; }
+        .info-table td.idioma-value { width: 200px; font-weight: 600; white-space: nowrap; letter-spacing: 0.04em; }
         .services-table thead th { background-color: ${isDarkMode ? '#1f2937' : '#f0f0f0'}; font-weight: bold; letter-spacing: 0.5px; border: 1px solid ${isDarkMode ? '#4b5563' : '#ccc'}; text-align: center; }
         .services-table tbody td { border: 1px dotted ${isDarkMode ? '#4b5563' : '#ccc'}; }
         .service-row .date-cell, .service-row .time-cell, .service-row .flight-cell, .service-row .guide-cell, .service-row .bus-cell, .service-row .driver-cell { text-align: center; }

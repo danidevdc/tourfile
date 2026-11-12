@@ -59,6 +59,7 @@ import ServiceOrderPreviewModal from "@/components/service-order/ServiceOrderPre
 import { getGuidesFromFirestore, getDriversFromFirestore, getHotelsFromFirestore, getActivitiesFromFirestore, getFlightsFromFirestore, getBusesFromFirestore, type ServiceOrderGuide, type Driver, type Hotel, type Activity, type PredefinedFlight, type Bus } from "@/lib/serviceOrderService";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ServiceOrderMobileCard } from "@/components/service-order/ServiceOrderMobileCard";
+import { IdiomaBadge } from "@/components/ui/idioma-badge";
 import { agency } from "@/config/agency";
 
 
@@ -66,7 +67,7 @@ const defaultObsText = '';
 const defaultNotaText = agency.defaultServiceOrderNote;
 
 const initialOrderDataState: ServiceOrderData = {
-  guia: '', file: '', ref: '', nPax: '', hotel: '', services: [],
+  guia: '', file: '', ref: '', nPax: '', hotel: '', idioma: '', services: [],
   observations: defaultObsText, nota: defaultNotaText
 };
 
@@ -135,7 +136,7 @@ export default function ServiceOrderListPage() {
   const [lastDocs, setLastDocs] = useState<(QueryDocumentSnapshot | null)[]>([null]);
 
   // Sorting states
-  type SortField = 'orderName' | 'status' | 'createdBy' | 'createdAt';
+  type SortField = 'orderName' | 'status' | 'createdBy' | 'createdAt' | 'idioma';
   type SortDirection = 'asc' | 'desc';
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -204,6 +205,9 @@ export default function ServiceOrderListPage() {
           break;
         case 'createdBy':
           compareResult = (a.parent.createdBy || '').localeCompare(b.parent.createdBy || '');
+          break;
+        case 'idioma':
+          compareResult = (a.parent.data.idioma || '').localeCompare(b.parent.data.idioma || '');
           break;
         case 'createdAt':
         default:
@@ -1025,6 +1029,9 @@ export default function ServiceOrderListPage() {
                       Nombre de la Orden{getSortIcon('orderName')}
                     </TableHead>
                     <TableHead className="border-r border-border/40">Responsable(s)</TableHead>
+                    <TableHead className="border-r border-border/40 cursor-pointer hover:bg-muted/50" onClick={() => handleSort('idioma')}>
+                      Idioma{getSortIcon('idioma')}
+                    </TableHead>
                     <TableHead className="border-r border-border/40 cursor-pointer hover:bg-muted/50" onClick={() => handleSort('status')}>
                       Estado{getSortIcon('status')}
                     </TableHead>
@@ -1081,9 +1088,15 @@ export default function ServiceOrderListPage() {
                               {displayedDrivers.map(d => <Badge key={d} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} className="mr-1" />{shortPerson(d)}</Badge>)}
                             </div>
                           </TableCell>
+                          <TableCell className="border-r border-border/40"><IdiomaBadge value={parent.data.idioma} /></TableCell>
                           <TableCell className="border-r border-border/40">{getStatusBadge(parent, childCount)}</TableCell>
                           <TableCell className="border-r border-border/40">{parent.createdBy}</TableCell>
-                          <TableCell className="border-r border-border/40">{format(parent.createdAt, 'dd/MM/yyyy', { locale: es })}</TableCell>
+                          <TableCell className="border-r border-border/40">
+                            <div className="flex flex-col leading-tight">
+                              <span className="whitespace-nowrap">{format(parent.createdAt, 'dd/MM/yyyy', { locale: es })}</span>
+                              <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{format(parent.createdAt, 'HH:mm', { locale: es })}</span>
+                            </div>
+                          </TableCell>
                           <TableCell className="whitespace-nowrap">{renderOrderActions(parent)}</TableCell>
                         </TableRow>
 
@@ -1106,9 +1119,15 @@ export default function ServiceOrderListPage() {
                                   )}
                                 </div>
                               </TableCell>
+                              <TableCell className="border-r border-border/40"><IdiomaBadge value={child.data.idioma} /></TableCell>
                               <TableCell className="border-r border-border/40">{getStatusBadge(child)}</TableCell>
                               <TableCell className="border-r border-border/40">{child.createdBy}</TableCell>
-                              <TableCell className="border-r border-border/40">{format(child.createdAt, 'dd/MM/yyyy', { locale: es })}</TableCell>
+                              <TableCell className="border-r border-border/40">
+                                <div className="flex flex-col leading-tight">
+                                  <span className="whitespace-nowrap">{format(child.createdAt, 'dd/MM/yyyy', { locale: es })}</span>
+                                  <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{format(child.createdAt, 'HH:mm', { locale: es })}</span>
+                                </div>
+                              </TableCell>
                               <TableCell className="whitespace-nowrap">{renderOrderActions(child)}</TableCell>
                             </TableRow>
                           );
@@ -1116,7 +1135,7 @@ export default function ServiceOrderListPage() {
                       </React.Fragment>
                     )
                   }) : (
-                    <TableRow><TableCell colSpan={isCurrentUserAdmin ? 7 : 5} className="text-center h-24 text-muted-foreground">{activeSearchTerm ? `No se encontraron órdenes para "${activeSearchTerm}"` : "No se han encontrado órdenes de servicio."}</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={isCurrentUserAdmin ? 8 : 7} className="text-center h-24 text-muted-foreground">{activeSearchTerm ? `No se encontraron órdenes para "${activeSearchTerm}"` : "No se han encontrado órdenes de servicio."}</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

@@ -78,6 +78,22 @@ service cloud.firestore {
       allow write, update, delete: if isAdmin() || hasModule('aportar-datos');
     }
 
+    // --- Idiomas de Órdenes de Servicio ---
+    // Catálogo compartido: cualquier usuario autenticado puede leer y agregar
+    // un idioma nuevo desde el flujo de la orden. Solo un admin puede borrar.
+    match /serviceOrderIdiomas/{docId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // Decisiones del usuario para no volver a preguntar por un idioma
+    // desconocido que decidió no agregar.
+    match /serviceOrderIdiomaDecisions/{docId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
     // --- Business Logic Rules ---
     // Anyone logged in can read to generate reports. Admins and cajas chicas users can modify them.
     match /expenseRules/{ruleId} {

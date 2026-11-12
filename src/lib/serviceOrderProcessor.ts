@@ -4,7 +4,15 @@
 import type { ServiceOrderRule } from './serviceOrderRuleService';
 import type { Activity, PredefinedFlight, ServiceItem } from './serviceOrderService';
 import { getValidDateFromExcelCell } from './validators';
-import { formatDateDDMMYYYY } from './formatters';
+import { formatDateDDMMYYYY, parseDateDDMMYYYY } from './formatters';
+import {
+  findNearRuleMatch,
+  findRuleMatches,
+  looksLikeServiceLine,
+  normalizeRuleText,
+  suggestKeywordFromLine,
+  type NearRuleMatch,
+} from './serviceOrderRuleMatching';
 
 export type SkippedTransferReason =
   | 'NO_FLIGHT_CODE'
@@ -22,6 +30,46 @@ export interface SkippedTransfer {
 export interface ServiceGenerationResult {
   services: ServiceItem[];
   skippedTransfers: SkippedTransfer[];
+  diagnostics: ServiceGenerationDiagnostics;
+}
+
+export interface UnmatchedServiceLine {
+  rowNumber: number;
+  fecha: string;
+  text: string;
+  suggestedKeyword: string;
+  kind: 'service' | 'note' | 'hotel' | 'ignored';
+  /** Regla existente que casi coincide (ej. solo cambia AM/PM). */
+  nearMatch?: NearRuleMatch | null;
+}
+
+export interface ServiceGapWarning {
+  message: string;
+  startDate: string | null;
+  endDate: string | null;
+  /** Si falta un traslado concreto (TRF IN / TRF OUT). */
+  missingActivity?: string;
+}
+
+export interface ManualReviewWarning {
+  rowNumber: number;
+  fecha: string;
+  activity: string;
+  message: string;
+}
+
+export interface ServiceGenerationDiagnostics {
+  totalNonEmptyLines: number;
+  serviceLines: number;
+  noteLines: number;
+  hotelLines: number;
+  matchedLines: number;
+  generatedServices: number;
+  unmatchedLines: UnmatchedServiceLine[];
+  /** Huecos lógicos: entre traslados o entre Kasani y traslado. */
+  gapWarnings: ServiceGapWarning[];
+  /** Servicios agregados que OP debe completar a mano (ej. TRF sin vuelo). */
+  manualReviewWarnings: ManualReviewWarning[];
 }
 
 type AirportTransferType = 'TRF IN' | 'TRF OUT';
@@ -120,14 +168,16 @@ export function generateServicesFromExcelColumn(
   fileColumnIndex: number,
   rules: ServiceOrderRule[],
   activities: Activity[],
-  flights: PredefinedFlight[]
+  flights: PredefinedFlight[],
+  options?: { headerRows?: number }
 ): ServiceItem[] {
   return generateServicesFromExcelColumnWithDiagnostics(
     excelData,
     fileColumnIndex,
     rules,
     activities,
-    flights
+    flights,
+    options
   ).services;
 }
 
@@ -140,16 +190,43 @@ export function generateServicesFromExcelColumnWithDiagnostics(
   excelData: any[][] | null,
   fileColumnIndex: number,
   rules: ServiceOrderRule[],
-  _activities: Activity[],
-  flights: PredefinedFlight[]
+  activities: Activity[],
+  flights: PredefinedFlight[],
+  options: { headerRows?: number; hotels?: Array<{ name: string }>; greenCells?: boolean[][] } = {}
 ): ServiceGenerationResult {
+  const emptyDiagnostics: ServiceGenerationDiagnostics = {
+    totalNonEmptyLines: 0,
+    serviceLines: 0,
+    noteLines: 0,
+    hotelLines: 0,
+    matchedLines: 0,
+    generatedServices: 0,
+    unmatchedLines: [],
+    gapWarnings: [],
+    manualReviewWarnings: [],
+  };
+
   if (!excelData || fileColumnIndex === -1) {
-    return { services: [], skippedTransfers: [] };
+    return { services: [], skippedTransfers: [], diagnostics: emptyDiagnostics };
   }
 
+  const headerRows = Math.max(0, options.headerRows ?? 0);
+  const hotelNames = (options.hotels ?? []).map((hotel) => hotel.name).filter(Boolean);
+  const activityTimeByName = new Map<string, string>();
+  for (const activity of activities) {
+    const name = activity.name?.trim().toUpperCase();
+    const suggestedTime = activity.suggestedTime?.trim();
+    if (name && suggestedTime) activityTimeByName.set(name, suggestedTime);
+  }
+  const diagnostics: ServiceGenerationDiagnostics = {
+    ...emptyDiagnostics,
+    unmatchedLines: [],
+    gapWarnings: [],
+    manualReviewWarnings: [],
+  };
   const generatedServices: ServiceItem[] = [];
   const skippedTransfers: SkippedTransfer[] = [];
-  const activeRules = rules.filter(r => r.isActive).sort((a, b) => b.keyword.length - a.keyword.length); 
+  const activeRules = rules.filter(r => r.isActive);
   const flightsByCode = new Map<string, PredefinedFlight[]>();
 
   for (const flight of flights) {
@@ -179,86 +256,254 @@ export function generateServicesFromExcelColumnWithDiagnostics(
     }
 
     // --- Step 2: Check for activities in the file's column ---
-    const activityText = row[fileColumnIndex] ? String(row[fileColumnIndex]).trim().toUpperCase() : '';
+    const rawActivityText = row[fileColumnIndex] ? String(row[fileColumnIndex]).trim() : '';
+    const activityText = rawActivityText.toUpperCase();
+
+    // Las celdas verdes claras son programas de campers/Uyuni: se ignoran
+    // por completo para que un "CT" interno no dispare un City Tour falso.
+    if (i >= headerRows && options.greenCells?.[i]?.[fileColumnIndex]) {
+      continue;
+    }
 
     if (activityText) {
-      for (const rule of activeRules) {
-        if (activityText.includes(rule.keyword.toUpperCase())) {
-          let suggestedTime = '';
-          let detectedFlight: PredefinedFlight | null = null;
+      const diagnosticText = rawActivityText.replace(/\s+/g, ' ').trim();
+      const matches = findRuleMatches(rawActivityText, activeRules);
+      const isHotelLine = isHotelServiceLine(rawActivityText, hotelNames);
+      const isServiceLine = !isHotelLine && looksLikeServiceLine(rawActivityText);
+      const isCampersLine = normalizeRuleText(rawActivityText).includes('CAMPERS');
 
-          const transferType = getAirportTransferType(rule.activity);
-          if (transferType) {
-            const detectedFlightNumbers = extractFlightCodes(activityText);
-            const databaseMatches = detectedFlightNumbers.flatMap(
-              code => flightsByCode.get(normalizeFlightCode(code)) || []
-            );
-            const unknownFlightNumbers = detectedFlightNumbers.filter(
-              code => !flightsByCode.has(normalizeFlightCode(code))
-            );
+      if (i >= headerRows && !isCampersLine) {
+        diagnostics.totalNonEmptyLines += 1;
+        if (isHotelLine) diagnostics.hotelLines += 1;
+        else if (isServiceLine) diagnostics.serviceLines += 1;
+        else diagnostics.noteLines += 1;
 
-            // The last leg normally arrives at LPB; the first normally leaves it.
-            const orderedCodes = transferType === 'TRF IN'
-              ? [...detectedFlightNumbers].reverse()
-              : detectedFlightNumbers;
+        if (matches.length > 0) {
+          diagnostics.matchedLines += 1;
+        } else {
+          diagnostics.unmatchedLines.push({
+            rowNumber: i + 1,
+            fecha: currentDate,
+            text: diagnosticText,
+            suggestedKeyword: isServiceLine ? suggestKeywordFromLine(diagnosticText) : '',
+            kind: isHotelLine ? 'hotel' : isServiceLine ? 'service' : 'note',
+            nearMatch: isServiceLine ? findNearRuleMatch(diagnosticText, activeRules) : null,
+          });
+        }
+      }
 
-            for (const code of orderedCodes) {
-              const compatibleFlight = (flightsByCode.get(normalizeFlightCode(code)) || [])
-                .find(flight => isFlightDirectionCompatible(flight, transferType));
-              if (compatibleFlight) {
-                detectedFlight = compatibleFlight;
-                break;
-              }
-            }
+      for (const match of matches) {
+        const rule = match.rule;
+        let suggestedTime = '';
+        let detectedFlight: PredefinedFlight | null = null;
 
-            if (!detectedFlight) {
-              // Interior flights are intentionally ignored when they are not
-              // in the LPB flight master data. Warn only when the route itself
-              // indicates a La Paz connection and an explicit flight code is
-              // missing from the database.
-              const shouldReport = detectedFlightNumbers.length > 0 && hasLpbConnection(activityText);
-              if (shouldReport) {
-                const reason: SkippedTransferReason = unknownFlightNumbers.length > 0
-                  ? 'FLIGHT_NOT_IN_DATABASE'
-                  : databaseMatches.length > 0
-                    ? 'DIRECTION_MISMATCH'
-                    : 'FLIGHT_NOT_IN_DATABASE';
+        const transferType = getAirportTransferType(rule.activity);
+        const detectedFlightNumbers = extractFlightCodes(activityText);
 
-                skippedTransfers.push({
-                  rowNumber: i + 1,
-                  activity: rule.activity,
-                  activityText,
-                  detectedFlightNumbers,
-                  reason,
-                });
-              }
-              continue;
-            }
-          }
-
-          if (detectedFlight) {
-            suggestedTime = detectedFlight.time;
-          }
-
+        if (transferType && detectedFlightNumbers.length === 0) {
+          // Sin código de vuelo: se agrega igual para que OP complete el vuelo
+          // y la hora a mano, en vez de perder el traslado.
           generatedServices.push({
-            fecha: currentDate, // Assign the last seen date
-            hora: suggestedTime,
+            fecha: currentDate,
+            hora: activityTimeByName.get(rule.activity.trim().toUpperCase()) || '',
             servicio: rule.activity,
-            vuelo: detectedFlight?.flightNumber || '',
+            vuelo: '',
             guia: '',
             bus: '',
             chofer: '',
-            observaciones: detectedFlight?.observations || '',
+            observaciones: '',
           });
+          diagnostics.manualReviewWarnings.push({
+            rowNumber: i + 1,
+            fecha: currentDate,
+            activity: rule.activity,
+            message: `Se registró el servicio ${rule.activity} sin código de vuelo. Complete el número de vuelo.`,
+          });
+          continue;
         }
+
+        if (transferType) {
+          const databaseMatches = detectedFlightNumbers.flatMap(
+            code => flightsByCode.get(normalizeFlightCode(code)) || []
+          );
+          const unknownFlightNumbers = detectedFlightNumbers.filter(
+            code => !flightsByCode.has(normalizeFlightCode(code))
+          );
+
+          // The last leg normally arrives at LPB; the first normally leaves it.
+          const orderedCodes = transferType === 'TRF IN'
+            ? [...detectedFlightNumbers].reverse()
+            : detectedFlightNumbers;
+
+          for (const code of orderedCodes) {
+            const compatibleFlight = (flightsByCode.get(normalizeFlightCode(code)) || [])
+              .find(flight => isFlightDirectionCompatible(flight, transferType));
+            if (compatibleFlight) {
+              detectedFlight = compatibleFlight;
+              break;
+            }
+          }
+
+          if (!detectedFlight) {
+            // Interior flights are intentionally ignored when they are not
+            // in the LPB flight master data. Warn only when the route itself
+            // indicates a La Paz connection and an explicit flight code is
+            // missing from the database.
+            const shouldReport = detectedFlightNumbers.length > 0 && hasLpbConnection(activityText);
+            if (shouldReport) {
+              const reason: SkippedTransferReason = unknownFlightNumbers.length > 0
+                ? 'FLIGHT_NOT_IN_DATABASE'
+                : databaseMatches.length > 0
+                  ? 'DIRECTION_MISMATCH'
+                  : 'FLIGHT_NOT_IN_DATABASE';
+
+              skippedTransfers.push({
+                rowNumber: i + 1,
+                activity: rule.activity,
+                activityText,
+                detectedFlightNumbers,
+                reason,
+              });
+            }
+            continue;
+          }
+        }
+
+        if (detectedFlight) {
+          suggestedTime = detectedFlight.time;
+        }
+        if (!suggestedTime) {
+          suggestedTime = activityTimeByName.get(rule.activity.trim().toUpperCase()) || '';
+        }
+
+        generatedServices.push({
+          fecha: currentDate, // Assign the last seen date
+          hora: suggestedTime,
+          servicio: rule.activity,
+          vuelo: detectedFlight?.flightNumber || '',
+          guia: '',
+          bus: '',
+          chofer: '',
+          observaciones: detectedFlight?.observations || '',
+        });
       }
     }
   }
 
+  const services = deduplicateServices(generatedServices);
+  diagnostics.generatedServices = services.length;
+  diagnostics.gapWarnings = buildGapWarnings(services, skippedTransfers);
+
   return {
-    services: deduplicateServices(generatedServices),
+    services,
     skippedTransfers,
+    diagnostics,
   };
+}
+
+const HOTEL_ROOM_KEYWORDS = [
+  'ROOM', 'SUITE', 'STANDARD', 'DELUXE', 'SUPERIOR', 'JUNIOR',
+  'KING', 'QUEEN', 'TWIN', 'SINGLE', 'DOUBLE', 'CHECK IN', 'CHECK OUT',
+  'NIGHT', 'NIGHTS', 'HABITACION', 'ALOJAMIENTO',
+];
+
+const SERVICE_KEYWORDS = [
+  'TRANSFER', 'TOUR', 'DINNER', 'LUNCH', 'SHOW', 'FLIGHT', 'TKT', 'INSPECCION',
+];
+
+/**
+ * Las líneas de alojamiento (hotel + tipo de habitación) sirven solo para el
+ * selector de hotel, no para sugerir reglas de servicios. No dependemos solo
+ * del nombre exacto del hotel: también detectamos "Standard Room", "Suite
+ * Junior", etc., salvo que la línea sea claramente un servicio.
+ */
+function isHotelServiceLine(text: string, hotelNames: string[]): boolean {
+  const normalized = normalizeRuleText(text);
+  if (!normalized) return false;
+
+  const hasRoomKeyword = HOTEL_ROOM_KEYWORDS.some((keyword) => normalized.includes(keyword));
+  if (!hasRoomKeyword) return false;
+
+  const looksLikeService = SERVICE_KEYWORDS.some((keyword) => normalized.includes(keyword));
+  if (looksLikeService) return false;
+
+  const mentionsHotel = hotelNames.some((name) => {
+    const normalizedName = normalizeRuleText(name);
+    return normalizedName.length > 0 && normalized.includes(normalizedName);
+  });
+
+  return mentionsHotel || normalized.split(' ').length >= 2;
+}
+
+/**
+ * Huecos lógicos basados en servicios ancla:
+ * - TRF IN / TRF OUT sin su contraparte.
+ * - Días sin servicios generados entre dos anclas (TRF o Kasani).
+ */
+function buildGapWarnings(
+  services: ServiceItem[],
+  skippedTransfers: SkippedTransfer[]
+): ServiceGapWarning[] {
+  const warnings: ServiceGapWarning[] = [];
+  const transferIn = services.find((service) => service.servicio === 'TRF IN' && service.fecha?.trim());
+  const transferOut = services.find((service) => service.servicio === 'TRF OUT' && service.fecha?.trim());
+  const skippedIn = skippedTransfers.some((transfer) => transfer.activity === 'TRF IN');
+  const skippedOut = skippedTransfers.some((transfer) => transfer.activity === 'TRF OUT');
+
+  if (transferIn && !transferOut && !skippedOut) {
+    warnings.push({
+      message: 'Se detectó un TRF IN sin TRF OUT. Verifique si falta el traslado de salida o su regla.',
+      startDate: null,
+      endDate: null,
+      missingActivity: 'TRF OUT',
+    });
+  }
+  if (transferOut && !transferIn && !skippedIn) {
+    warnings.push({
+      message: 'Se detectó un TRF OUT sin TRF IN. Verifique si falta el traslado de llegada o su regla.',
+      startDate: null,
+      endDate: null,
+      missingActivity: 'TRF IN',
+    });
+  }
+
+  const anchors: Array<{ label: string; dateText: string; date: Date }> = [];
+  for (const service of services) {
+    const label = service.servicio || '';
+    const isTransfer = label === 'TRF IN' || label === 'TRF OUT';
+    const isKasani = normalizeRuleText(label).includes('KASANI');
+    if (!isTransfer && !isKasani) continue;
+
+    const dateText = service.fecha?.trim();
+    if (!dateText) continue;
+    const date = parseDateDDMMYYYY(dateText);
+    if (!date) continue;
+
+    anchors.push({ label, dateText, date });
+  }
+
+  anchors.sort((a, b) => a.date.getTime() - b.date.getTime());
+
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const start = anchors[i];
+    const end = anchors[i + 1];
+    const days = Math.round((end.date.getTime() - start.date.getTime()) / 86400000);
+    if (days <= 0) continue;
+
+    const hasServiceBetween = services.some((service) => {
+      const date = parseDateDDMMYYYY(service.fecha);
+      return date !== null && date.getTime() > start.date.getTime() && date.getTime() < end.date.getTime();
+    });
+    if (hasServiceBetween) continue;
+
+    warnings.push({
+      message: `Se detectó un intervalo entre «${start.label}» (${start.dateText}) y «${end.label}» (${end.dateText}) de ${days} ${days === 1 ? 'día' : 'días'} sin servicios generados. Verifique si falta una regla o un dato.`,
+      startDate: start.dateText,
+      endDate: end.dateText,
+    });
+  }
+
+  return warnings;
 }
 
 /**

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import { ServiceOrderActions } from '@/components/service-order/ServiceOrderActions';
+import { IdiomaBadge } from '@/components/ui/idioma-badge';
 import {
   ChevronDown, User, Car, Calendar
 } from 'lucide-react';
@@ -118,7 +119,7 @@ export function ServiceOrderMobileCard({
           </div>
 
           {/* Status Row */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
             {getStatusBadge(order, childCount)}
           </div>
         </CardHeader>
@@ -139,8 +140,12 @@ export function ServiceOrderMobileCard({
           )}
 
           {/* Team Section */}
-          {(displayedGuides.length > 0 || displayedDrivers.length > 0) && (
+          {(displayedGuides.length > 0 || displayedDrivers.length > 0 || order.data.idioma) && (
             <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="text-xs font-semibold text-muted-foreground">Idioma:</div>
+                <IdiomaBadge value={order.data.idioma} />
+              </div>
               {displayedGuides.length > 0 && (
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="text-xs font-semibold text-muted-foreground flex items-center gap-1 shrink-0">

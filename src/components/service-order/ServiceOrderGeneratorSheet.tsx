@@ -12,13 +12,18 @@ import {
     recordActivityTimeUsage, getSuggestedTimeForActivity,
     type ServiceOrderGuide, type Hotel, type Driver, type Activity, type ServiceItem, type PredefinedFlight, type Bus,
 } from '@/lib/serviceOrderService';
-import { getServiceOrderRules, type ServiceOrderRule } from '@/lib/serviceOrderRuleService';
+import { getServiceOrderRules, saveServiceOrderRules, type ServiceOrderRule } from '@/lib/serviceOrderRuleService';
 import { type ServiceOrderData } from '@/lib/serviceOrderGenerator';
-import { generateServicesFromExcelColumnWithDiagnostics, type SkippedTransfer } from '@/lib/serviceOrderProcessor';
+import { generateServicesFromExcelColumnWithDiagnostics, type SkippedTransfer, type ServiceGenerationDiagnostics, type UnmatchedServiceLine } from '@/lib/serviceOrderProcessor';
+import { getRuleKeywords, normalizeRuleText, type NearRuleMatch } from '@/lib/serviceOrderRuleMatching';
+import { buildLightGreenMatrix, type ExcelFillMatrix } from '@/lib/excelCellStyles';
 import { getServiceOrderDraftError } from '@/lib/serviceOrderDraftValidation';
 import { saveServiceOrderWithSplit, saveServiceOrderInSplitMode, saveServiceOrderDuplicated, hasTbaSplitServices, isTbaBus, type StoredServiceOrder } from '@/lib/serviceOrderStorage';
 import { findActiveRootOrdersByExactFile } from '@/lib/serviceOrderSearch';
 import { findFileInExcelData, sortServiceItems, type ExcelMatrix } from '@/lib/serviceOrderGeneratorHelpers';
+import { IdiomaSelector } from '@/components/ui/idioma-selector';
+import { IDIOMA_NONE } from '@/lib/idioma';
+import { addServiceOrderIdioma, ignoreServiceOrderIdioma, resolveDetectedIdioma } from '@/lib/idiomaService';
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox, dedupeComboboxOptions } from "@/components/ui/combobox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Loader2, PlusCircle, Upload, Search, Plane, Save, Trash2, XCircle, Eraser, CheckCircle, UserPlus, Car, Split, FileSpreadsheet, X, Lock, Pencil, UsersRound, ChevronDown, CirclePlus, AlertTriangle, Copy } from "lucide-react";
+import { Loader2, PlusCircle, Upload, Search, Plane, Save, Trash2, XCircle, Eraser, CheckCircle, UserPlus, Car, Split, FileSpreadsheet, X, Lock, Pencil, UsersRound, ChevronDown, CirclePlus, AlertTriangle, Copy, CalendarDays } from "lucide-react";
 import { ServiceOrderSummary } from "./ServiceOrderSummary";
 import { cn } from "@/lib/utils";
 import type { FileSearchStatus } from "@/lib/report-generator";
@@ -62,7 +67,7 @@ export function ServiceOrderGeneratorSheet({
     isOpen, onClose, onSave, orderData, setOrderData, onClearAndNew, isAutomatedMode,
     guides, hotels, drivers, activities, flights, buses
 }: ServiceOrderGeneratorSheetProps) {
-    const { currentUser } = useAuth();
+    const { currentUser, isCurrentUserAdmin } = useAuth();
     const { toast } = useToast();
 
     const [isSaving, setIsSaving] = useState(false);
@@ -70,7 +75,13 @@ export function ServiceOrderGeneratorSheet({
     const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
     const [duplicateOrders, setDuplicateOrders] = useState<StoredServiceOrder[]>([]);
     const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
-    const [generationSummary, setGenerationSummary] = useState<{ generatedCount: number; skippedTransfers: SkippedTransfer[] } | null>(null);
+    const [unknownIdioma, setUnknownIdioma] = useState<string | null>(null);
+    const [isResolvingIdioma, setIsResolvingIdioma] = useState(false);
+    const [idiomaCatalogVersion, setIdiomaCatalogVersion] = useState(0);
+    const [generationSummary, setGenerationSummary] = useState<{ generatedCount: number; skippedTransfers: SkippedTransfer[]; diagnostics: ServiceGenerationDiagnostics } | null>(null);
+    const [variantToAdd, setVariantToAdd] = useState<{ line: UnmatchedServiceLine; nearMatch: NearRuleMatch } | null>(null);
+    const [isAddingVariant, setIsAddingVariant] = useState(false);
+    const [ignoredSuggestionRows, setIgnoredSuggestionRows] = useState<Set<number>>(new Set());
 
     const [ownDrivers, setOwnDrivers] = useState<Driver[]>([]);
     const [externalDrivers, setExternalDrivers] = useState<Driver[]>([]);
@@ -79,11 +90,15 @@ export function ServiceOrderGeneratorSheet({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [selectedFile, setSelectedFile] = useState<{ name: string } | null>(null);
     const [excelData, setExcelData] = useState<any[][] | null>(null);
+    const [excelGreenCells, setExcelGreenCells] = useState<ExcelFillMatrix | null>(null);
     const [fileSearchStatus, setFileSearchStatus] = useState<FileSearchStatus>("idle");
     const [isProcessingSearch, setIsProcessingSearch] = useState(false);
     const [foundFileColumnIndex, setFoundFileColumnIndex] = useState<number | null>(null);
     const [showFileSuggestions, setShowFileSuggestions] = useState(false);
     const fileFieldWrapperRef = useRef<HTMLDivElement>(null);
+    // Identifica la búsqueda de file vigente para que una resolución tardía del
+    // idioma no pise los datos de una búsqueda posterior.
+    const searchRequestIdRef = useRef(0);
 
     // Números de file únicos detectados en el Excel cargado (ej. "CTFI109860"),
     // usados para sugerir mientras el usuario escribe en el campo File.
@@ -220,15 +235,16 @@ export function ServiceOrderGeneratorSheet({
             try {
                 const data = new Uint8Array(e.target?.result as ArrayBuffer);
                 const XLSX = await import('xlsx');
-                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true, cellStyles: true });
                 const sheetName = "Hoja1";
                 const worksheet = workbook.Sheets[sheetName];
 
                 if (!worksheet) {
                     throw new Error(`El archivo no contiene una hoja llamada "${sheetName}".`);
                 }
-                const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: null });
+                const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: true, defval: null });
                 setExcelData(jsonData);
+                setExcelGreenCells(buildLightGreenMatrix(worksheet));
 
                 const base64 = btoa(new Uint8Array(data).reduce((res, byte) => res + String.fromCharCode(byte), ''));
                 sessionStorage.setItem(SESSION_STORAGE_FILE_KEY, base64);
@@ -244,13 +260,15 @@ export function ServiceOrderGeneratorSheet({
     const handleClearForm = () => {
         onClearAndNew(); // This resets the main order data object in the parent
         setGenerationSummary(null);
+        setIgnoredSuggestionRows(new Set());
         setBusTypeSelection('');
         setChoferSelection('');
         setNewService(initialNewServiceState);
         setFileSearchStatus("idle");
         setSelectedServices(new Set());
         setMasterDate('');
-        toast({ title: "Formulario Limpiado" });
+        setUnknownIdioma(null);
+        toast({ title: "Formulario restablecido" });
     }
 
     useEffect(() => {
@@ -268,8 +286,10 @@ export function ServiceOrderGeneratorSheet({
                 const file = new File([new Blob([byteArray])], storedFileName);
                 setSelectedFile({ name: file.name });
                 const XLSX = await import('xlsx');
-                const workbook = XLSX.read(byteArray, { type: 'array', cellDates: true });
-                setExcelData(XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, blankrows: false, defval: null }));
+                const workbook = XLSX.read(byteArray, { type: 'array', cellDates: true, cellStyles: true });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                setExcelData(XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: true, defval: null }));
+                setExcelGreenCells(buildLightGreenMatrix(worksheet));
             } catch (e) {
                 clearFile();
             }
@@ -305,7 +325,7 @@ export function ServiceOrderGeneratorSheet({
         if (file) {
             setGenerationSummary(null);
             setSelectedFile({ name: file.name });
-            toast({ title: "Archivo Seleccionado", variant: "success" });
+            toast({ title: "Archivo seleccionado", variant: "success" });
             processAndStoreFile(file);
         }
         if (event.target) event.target.value = "";
@@ -313,28 +333,33 @@ export function ServiceOrderGeneratorSheet({
 
     const clearFile = () => {
         setGenerationSummary(null);
+        setIgnoredSuggestionRows(new Set());
         setSelectedFile(null); setExcelData(null); setFileSearchStatus("idle");
-        setOrderData({ ...orderData, file: '', ref: '', nPax: '', services: [] });
+        setExcelGreenCells(null);
+        setUnknownIdioma(null);
+        searchRequestIdRef.current += 1;
+        setOrderData({ ...orderData, file: '', ref: '', nPax: '', hotel: '', idioma: '', services: [] });
         if (fileInputRef.current) fileInputRef.current.value = "";
         sessionStorage.removeItem(SESSION_STORAGE_FILE_KEY);
         sessionStorage.removeItem(SESSION_STORAGE_FILENAME_KEY);
-        toast({ title: "Archivo Limpiado" });
+        toast({ title: "Archivo quitado" });
     };
 
     const handleSearchFile = async (fileNumberOverride?: string) => {
         setGenerationSummary(null);
         const fileNumberInput = fileNumberOverride ?? orderData.file;
         if (!selectedFile || !excelData || !fileNumberInput) {
-            toast({ title: "Datos incompletos", description: "Selecciona un archivo e ingresa un número de file.", variant: "destructive" }); return;
+            toast({ title: "Datos incompletos", description: "Seleccione un archivo e ingrese un número de file.", variant: "destructive" }); return;
         }
         setIsRefUnlocked(false);
         setIsPaxUnlocked(false);
 
         // Fix: Check if excelData is empty or first row is invalid
         if (excelData.length === 0 || !excelData[0]) {
-            toast({ title: "Archivo Inválido", description: "El archivo Excel parece estar vacío o no tiene columnas.", variant: "destructive" }); return;
+            toast({ title: "Archivo inválido", description: "El archivo Excel está vacío o no contiene columnas.", variant: "destructive" }); return;
         }
 
+        const requestId = ++searchRequestIdRef.current;
         setIsProcessingSearch(true); setFileSearchStatus("searching");
         await new Promise(resolve => setTimeout(resolve, 300));
 
@@ -344,8 +369,8 @@ export function ServiceOrderGeneratorSheet({
             setIsProcessingSearch(false);
             setFileSearchStatus("error");
             toast({
-                title: "Número de File Ambiguo",
-                description: `Se encontraron varios files terminados en "${fileNumberInput.trim().toUpperCase()}" (${result.distinctValues.join(", ")}). Ingresa el número completo con su prefijo.`,
+                title: "Número de file ambiguo",
+                description: `Se encontraron varios files terminados en "${fileNumberInput.trim().toUpperCase()}" (${result.distinctValues.join(", ")}). Ingrese el número completo con su prefijo.`,
                 variant: "destructive",
             });
             return;
@@ -354,21 +379,50 @@ export function ServiceOrderGeneratorSheet({
         if (result.found) {
             setFileSearchStatus("found");
             setFoundFileColumnIndex(result.fileColumnIndex);
+            setUnknownIdioma(null);
 
+            // Los datos principales del file se muestran de inmediato. La
+            // resolución del idioma consulta el catálogo en Firestore y no debe
+            // bloquear el llenado de Ref/PAX/Hotel si la red o las reglas fallan.
             setOrderData((prev: ServiceOrderData) => ({
                 ...prev,
                 // Si se encontró por sufijo numérico, usar el número de file real
                 // del Excel (con prefijo), no los dígitos que el usuario tecleó.
                 file: result.realFileNumber ?? prev.file,
-                ref: result.groupName, nPax: result.pax, hotel: result.hotelName, services: [],
+                ref: result.groupName, nPax: result.pax, hotel: result.hotelName,
+                idioma: '',
+                services: [],
             }));
-            toast({ title: "Búsqueda Exitosa", description: `Grupo: ${result.groupName}, PAX: ${result.pax}, Hotel: ${result.hotelName || 'No encontrado'}`, variant: "success", duration: 5000 });
+
+            const detectedIdioma = result.idioma;
+            void resolveDetectedIdioma(detectedIdioma)
+                .then((idiomaResolution) => {
+                    if (searchRequestIdRef.current !== requestId) return;
+                    const idiomaValue = idiomaResolution.unknown ? IDIOMA_NONE : idiomaResolution.value;
+                    if (idiomaResolution.unknown && !idiomaResolution.ignored) {
+                        setUnknownIdioma(detectedIdioma.trim());
+                    }
+                    setOrderData((prev: ServiceOrderData) => ({ ...prev, idioma: idiomaValue }));
+                })
+                .catch(() => {
+                    if (searchRequestIdRef.current !== requestId) return;
+                    // Sin catálogo disponible, el usuario elige el idioma manualmente.
+                    setOrderData((prev: ServiceOrderData) => ({ ...prev, idioma: '' }));
+                });
+
+            toast({
+                title: "Búsqueda completada",
+                description: `Grupo: ${result.groupName}, PAX: ${result.pax}, Hotel: ${result.hotelName || 'No encontrado'}`,
+                variant: "success",
+                duration: 5000,
+            });
 
         } else {
             setFileSearchStatus("not_found");
-            setOrderData({ ...orderData, ref: '', nPax: '', hotel: '', services: [] });
+            setOrderData({ ...orderData, ref: '', nPax: '', hotel: '', idioma: '', services: [] });
             setFoundFileColumnIndex(null);
-            toast({ title: "Búsqueda Fallida", description: "Número de file no encontrado.", variant: "destructive" });
+            setUnknownIdioma(null);
+            toast({ title: "Búsqueda sin resultados", description: "Número de file no encontrado.", variant: "destructive" });
         }
         setIsProcessingSearch(false);
     };
@@ -381,7 +435,7 @@ export function ServiceOrderGeneratorSheet({
 
     const handleGenerateServices = () => {
         if (fileSearchStatus !== "found" || foundFileColumnIndex === null) {
-            toast({ title: "Búsqueda Requerida", description: "Primero busca y encuentra un file válido.", variant: "destructive" }); return;
+            toast({ title: "Búsqueda requerida", description: "Primero busque y seleccione un file válido.", variant: "destructive" }); return;
         }
 
         const mainGuide = orderData.guia || '';
@@ -390,7 +444,7 @@ export function ServiceOrderGeneratorSheet({
 
         // Con bus/tipo TBA el chofer es opcional: esas filas quedan en "Ninguno"
         if (!mainGuide || !mainBus || (!mainChofer && !isTbaBus(mainBus))) {
-            toast({ title: "Información Requerida", description: "Por favor, selecciona Guía, Bus y Chofer antes de generar servicios.", variant: "destructive", duration: 5000 }); return;
+            toast({ title: "Información requerida", description: "Seleccione Guía, Bus y Chofer antes de generar los servicios.", variant: "destructive", duration: 5000 }); return;
         }
 
         const generationResult = generateServicesFromExcelColumnWithDiagnostics(
@@ -398,7 +452,8 @@ export function ServiceOrderGeneratorSheet({
             foundFileColumnIndex,
             serviceOrderRules,
             activities,
-            flights
+            flights,
+            { headerRows: 9, hotels, greenCells: excelGreenCells ?? undefined }
         );
         const generatedServicesRaw = generationResult.services;
 
@@ -413,20 +468,16 @@ export function ServiceOrderGeneratorSheet({
 
         const sortedGenerated = sortServiceItems(generatedServicesWithDetails);
         setOrderData((prev: ServiceOrderData) => ({ ...prev, services: sortedGenerated }));
-        setGenerationSummary({ generatedCount: sortedGenerated.length, skippedTransfers: generationResult.skippedTransfers });
-        const omittedTransfers = generationResult.skippedTransfers.length;
-        const omittedMessage = omittedTransfers > 0
-            ? ` Se omitieron ${omittedTransfers} traslados sin un vuelo de La Paz compatible.`
-            : '';
-        toast({
-            title: "Generación Exitosa",
-            description: `Se generaron ${sortedGenerated.length} servicios ordenados.${omittedMessage}`,
-            variant: "success",
-            duration: 5000,
+        setIgnoredSuggestionRows(new Set());
+        setGenerationSummary({
+            generatedCount: sortedGenerated.length,
+            skippedTransfers: generationResult.skippedTransfers,
+            diagnostics: generationResult.diagnostics,
         });
     };
 
     const handleInputChange = (field: keyof ServiceOrderData, value: string) => {
+        if (field === 'file') searchRequestIdRef.current += 1;
         setOrderData({ ...orderData, [field]: value.toUpperCase() });
     };
 
@@ -434,6 +485,101 @@ export function ServiceOrderGeneratorSheet({
         const upperValue = value.toUpperCase();
         if (type === 'guide') setOrderData({ ...orderData, guia: upperValue });
         else if (type === 'hotel') setOrderData({ ...orderData, hotel: upperValue });
+    };
+
+    const handleIdiomaChange = (value: string) => {
+        setOrderData((prev: ServiceOrderData) => ({ ...prev, idioma: value }));
+    };
+
+    const handleAddVariant = async () => {
+        if (!variantToAdd || isAddingVariant) return;
+
+        const variant = (variantToAdd.line.suggestedKeyword || variantToAdd.line.text).trim();
+        if (!variant) return;
+
+        const currentRule = serviceOrderRules.find(rule => rule.id === variantToAdd.nearMatch.rule.id);
+        if (!currentRule) {
+            toast({
+                title: "No se encontró la regla",
+                description: "Actualice la lista de reglas e intente nuevamente.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const existingKeywords = getRuleKeywords(currentRule);
+        if (existingKeywords.some(keyword => normalizeRuleText(keyword) === normalizeRuleText(variant))) {
+            toast({
+                title: "La variante ya se encuentra registrada",
+                description: "Esta palabra clave ya está incluida en la regla.",
+                variant: "success",
+            });
+            setVariantToAdd(null);
+            return;
+        }
+
+        const updatedRule: ServiceOrderRule = {
+            ...currentRule,
+            keyword: [...existingKeywords, variant].join('|'),
+        };
+        const updatedRules = serviceOrderRules.map(rule => rule.id === updatedRule.id ? updatedRule : rule);
+
+        setIsAddingVariant(true);
+        try {
+            await saveServiceOrderRules(updatedRules);
+            setServiceOrderRules(updatedRules);
+            toast({
+                title: "Variante registrada",
+                description: "Genere nuevamente los servicios para aplicarla.",
+                variant: "success",
+            });
+            setVariantToAdd(null);
+        } catch {
+            toast({
+                title: "Error",
+                description: "No se pudo guardar la variante. Verifique sus permisos.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsAddingVariant(false);
+        }
+    };
+
+    const handleAddUnknownIdioma = async () => {
+        if (!unknownIdioma || isResolvingIdioma) return;
+        setIsResolvingIdioma(true);
+        const detectedName = unknownIdioma;
+        try {
+            const savedValue = await addServiceOrderIdioma(detectedName);
+            setOrderData((prev: ServiceOrderData) => ({ ...prev, idioma: savedValue }));
+            setUnknownIdioma(null);
+            setIdiomaCatalogVersion((version) => version + 1);
+            toast({
+                title: "Idioma registrado",
+                description: `«${detectedName}» se encuentra disponible para futuras órdenes.`,
+                variant: "success",
+            });
+        } finally {
+            setIsResolvingIdioma(false);
+        }
+    };
+
+    const handleIgnoreUnknownIdioma = async () => {
+        if (!unknownIdioma || isResolvingIdioma) return;
+        setIsResolvingIdioma(true);
+        const detectedName = unknownIdioma;
+        try {
+            await ignoreServiceOrderIdioma(detectedName);
+            setOrderData((prev: ServiceOrderData) => ({ ...prev, idioma: IDIOMA_NONE }));
+            setUnknownIdioma(null);
+            toast({
+                title: "Idioma no registrado",
+                description: `La orden se registrará sin idioma (${IDIOMA_NONE}).`,
+                variant: "success",
+            });
+        } finally {
+            setIsResolvingIdioma(false);
+        }
     };
 
     const handleNewServiceChange = (field: keyof ServiceItem, value: string) => {
@@ -546,7 +692,7 @@ export function ServiceOrderGeneratorSheet({
                     return;
                 }
             } catch (error: any) {
-                toast({ title: "No se pudo verificar el file", description: error.message || "Intenta nuevamente.", variant: "destructive" });
+                toast({ title: "No se pudo verificar el file", description: error.message || "Intente nuevamente.", variant: "destructive" });
                 return;
             } finally {
                 setIsCheckingDuplicate(false);
@@ -589,7 +735,7 @@ export function ServiceOrderGeneratorSheet({
 
     const handleApplyDateToSelected = () => {
         if (!masterDate || selectedServices.size === 0) {
-            toast({ title: "Datos incompletos", description: "Selecciona una fecha y al menos un servicio.", variant: "destructive" }); return;
+            toast({ title: "Datos incompletos", description: "Seleccione una fecha y al menos un servicio.", variant: "destructive" }); return;
         }
         const formattedDate = format(parse(masterDate, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy');
         const updatedServices = orderData.services.map((service, index) => {
@@ -671,6 +817,29 @@ export function ServiceOrderGeneratorSheet({
         ...assignedDrivers.map(d => ({ value: d.toUpperCase(), label: d.toUpperCase() }))
     ]);
 
+    const unmatchedServiceLines = generationSummary?.diagnostics.unmatchedLines.filter(line => line.kind === 'service') ?? [];
+    const gapWarnings = generationSummary?.diagnostics.gapWarnings ?? [];
+    const manualReviewWarnings = generationSummary?.diagnostics.manualReviewWarnings ?? [];
+    const canEditRules = isCurrentUserAdmin || (currentUser?.profile?.modules || []).includes('editar-logica');
+    const variantKeyword = variantToAdd ? (variantToAdd.line.suggestedKeyword || variantToAdd.line.text).trim() : '';
+    const possibleMissingLines = gapWarnings.length > 0
+        ? Array.from(
+            new Map(
+                unmatchedServiceLines
+                    .filter(line => Boolean(line.nearMatch))
+                    .map(line => [line.rowNumber, line])
+            ).values()
+        )
+        : [];
+    const visibleMissingLines = possibleMissingLines.filter(line => !ignoredSuggestionRows.has(line.rowNumber));
+    const showGenerationPanel = Boolean(
+        generationSummary && (
+            visibleMissingLines.length > 0 ||
+            manualReviewWarnings.length > 0 ||
+            generationSummary.skippedTransfers.length > 0
+        )
+    );
+
     return (
         <Sheet open={isOpen} onOpenChange={onClose}>
             <SheetContent side="top" className="w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto">
@@ -702,8 +871,8 @@ export function ServiceOrderGeneratorSheet({
                             )}
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls" />
 
-                            <div className="flex flex-wrap items-end gap-4">
-                                <div ref={fileFieldWrapperRef} className="relative" style={{ width: '175px' }}>
+                            <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[175px_minmax(0,1fr)] lg:items-end">
+                                <div ref={fileFieldWrapperRef} className="relative min-[480px]:col-span-2 sm:col-span-2 lg:col-span-1">
                                     <Label htmlFor="file">File:*</Label>
                                     <div className="flex items-center gap-1 mt-1">
                                         <Input
@@ -737,8 +906,9 @@ export function ServiceOrderGeneratorSheet({
                                     )}
                                 </div>
 
-                                <div className="flex flex-1 min-w-[380px] items-end gap-3 transition-opacity" style={{ opacity: fileSearchStatus === "found" ? 1 : 0.45 }}>
-                                    <div className="flex-[3]">
+                                <div className="flex flex-col gap-3 transition-opacity min-[480px]:col-span-2 sm:col-span-2 lg:col-span-1 lg:grid lg:grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1.2fr)_190px]" style={{ opacity: fileSearchStatus === "found" ? 1 : 0.45 }}>
+                                    <div className="grid grid-cols-[minmax(0,1fr)_90px] gap-3 lg:contents">
+                                    <div className="min-w-0">
                                         <Label htmlFor="ref">Ref (Grupo):</Label>
                                         <div className="relative mt-1">
                                             <Input
@@ -760,7 +930,7 @@ export function ServiceOrderGeneratorSheet({
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="w-[70px] shrink-0">
+                                    <div className="min-w-0">
                                         <Label htmlFor="nPax">Nº Pax:</Label>
                                         <div className="relative mt-1">
                                             <Input
@@ -783,7 +953,9 @@ export function ServiceOrderGeneratorSheet({
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="flex-[2.4]">
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:contents">
+                                    <div className="min-w-0 lg:col-span-1">
                                         <Label>Hotel</Label>
                                         <Combobox
                                             options={hotelOptions}
@@ -794,11 +966,24 @@ export function ServiceOrderGeneratorSheet({
                                             triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", orderData.hotel && "border-green-500 font-medium")}
                                         />
                                     </div>
+                                    <div className="min-w-0 lg:col-span-1">
+                                        <Label>Idioma <span className="text-destructive">*</span></Label>
+                                        <IdiomaSelector
+                                            value={orderData.idioma || ''}
+                                            onChange={handleIdiomaChange}
+                                            placeholder="Seleccionar idioma..."
+                                            className="mt-1"
+                                            triggerClassName="dark:bg-slate-800/80 dark:border-slate-600"
+                                            refreshToken={idiomaCatalogVersion}
+                                            tone={unknownIdioma ? 'warning' : 'valid'}
+                                        />
+                                    </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-10 items-end gap-4">
-                                <div className="sm:col-span-3">
+                            <div className="grid grid-cols-1 items-end gap-4 min-[480px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-10">
+                                <div className="min-[480px]:col-span-2 sm:col-span-2 lg:col-span-3">
                                     <Label>Guía Principal*</Label>
                                     <Combobox
                                         options={guideOptions}
@@ -809,7 +994,7 @@ export function ServiceOrderGeneratorSheet({
                                         triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", orderData.guia && "border-green-500 font-medium")}
                                     />
                                 </div>
-                                <div className="sm:col-span-2">
+                                <div className="min-w-0 lg:col-span-2">
                                     <Label>Bus/Tipo Chofer*</Label>
                                     <Combobox
                                         options={finalBusOptions}
@@ -820,7 +1005,7 @@ export function ServiceOrderGeneratorSheet({
                                         triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", busTypeSelection && "border-green-500 font-medium")}
                                     />
                                 </div>
-                                <div className="sm:col-span-3">
+                                <div className="min-w-0 lg:col-span-3">
                                     <Label>Chofer*</Label>
                                     <Combobox
                                         options={driverOptions}
@@ -834,15 +1019,15 @@ export function ServiceOrderGeneratorSheet({
                                 </div>
                                 {isAutomatedMode && (() => {
                                     const pending = [
-                                        fileSearchStatus !== 'found' && 'buscar un file válido',
-                                        !orderData.guia && 'elegir guía',
-                                        !busTypeSelection && 'elegir bus',
+                                        fileSearchStatus !== 'found' && 'File',
+                                        !orderData.guia && 'Guía',
+                                        !busTypeSelection && 'Bus/tipo de chofer',
                                         // Con bus/tipo TBA el chofer es opcional: esas filas van en "Ninguno"
-                                        (!isTbaBus(busTypeSelection) && !choferSelection) && 'elegir chofer',
+                                        (!isTbaBus(busTypeSelection) && !choferSelection) && 'Chofer',
                                     ].filter(Boolean);
                                     const isReady = pending.length === 0;
                                     return (
-                                        <div className="col-span-2 space-y-1">
+                                        <div className="col-span-full space-y-1 lg:col-span-2">
                                             <Button
                                                 onClick={handleGenerateServices}
                                                 disabled={!isReady}
@@ -853,7 +1038,7 @@ export function ServiceOrderGeneratorSheet({
                                                     Generar Servicios
                                                 </span>
                                             </Button>
-                                            {!isReady && <p className="text-xs text-muted-foreground" role="status">Falta: {pending.join(', ')}.</p>}
+                                            {!isReady && <p className="text-xs text-muted-foreground" role="status">Pendiente: {pending.join(', ')}.</p>}
                                         </div>
                                     );
                                 })()}
@@ -1001,20 +1186,90 @@ export function ServiceOrderGeneratorSheet({
                             )}
                         </div>
 
-                        {generationSummary && (
-                            <div className={cn('rounded-lg border p-3 text-sm', generationSummary.skippedTransfers.length > 0 ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-100')} role="status">
-                                <div className="flex items-start gap-2 font-medium">
-                                    {generationSummary.skippedTransfers.length > 0 ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />}
-                                    <span>{generationSummary.generatedCount} servicios generados{generationSummary.skippedTransfers.length > 0 ? `. ${generationSummary.skippedTransfers.length} traslados omitidos; revisa antes de guardar.` : '.'}</span>
+                        {showGenerationPanel && (
+                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100" role="status">
+                                <div className="flex items-start gap-2 font-semibold">
+                                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                                    <span>
+                                        {visibleMissingLines.length > 0
+                                            ? 'Servicios posiblemente omitidos'
+                                            : manualReviewWarnings.length > 0
+                                                ? 'Información pendiente'
+                                                : 'Traslados no incluidos'}
+                                    </span>
                                 </div>
-                                {generationSummary.skippedTransfers.length > 0 && (
-                                    <ul className="mt-2 ml-6 list-disc space-y-1 text-xs">
-                                        {generationSummary.skippedTransfers.map((transfer) => (
-                                            <li key={`${transfer.rowNumber}-${transfer.activity}`}>
-                                                Fila {transfer.rowNumber}: {transfer.activity} {transfer.detectedFlightNumbers.length > 0 ? `(${transfer.detectedFlightNumbers.join(', ')})` : '(sin código de vuelo)'} — {transfer.reason === 'DIRECTION_MISMATCH' ? 'dirección incompatible' : transfer.reason === 'FLIGHT_NOT_IN_DATABASE' ? 'vuelo no registrado' : 'sin código de vuelo'}.
-                                            </li>
+
+                                {visibleMissingLines.length > 0 && (
+                                    <div className="mt-2 space-y-2">
+                                        {visibleMissingLines.map((line) => (
+                                            <div key={line.rowNumber} className="rounded border border-amber-200 bg-background/80 p-2 text-xs dark:border-amber-800">
+                                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                                                    <CalendarDays className="h-3.5 w-3.5" />
+                                                    Fecha: {line.fecha || 'sin fecha'}
+                                                </div>
+                                                <div className="mt-0.5 break-words" title={line.text}>
+                                                    {line.text.length > 220 ? `${line.text.slice(0, 220)}…` : line.text}
+                                                </div>
+                                                {line.nearMatch && (
+                                                    <div className="mt-1 rounded border border-sky-300 bg-sky-50 p-1 text-[11px] text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-100">
+                                                        Coincide con la regla <span className="font-semibold">«{line.nearMatch.keyword}»</span> (actividad: {line.nearMatch.rule.activity}). Diferencia: {line.nearMatch.difference}.
+                                                    </div>
+                                                )}
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    {canEditRules && line.nearMatch && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            className="h-8 bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                                                            onClick={() => setVariantToAdd({ line, nearMatch: line.nearMatch! })}
+                                                        >
+                                                            <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+                                                            Agregar variante a la regla
+                                                        </Button>
+                                                    )}
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        className="h-8 bg-red-600 text-white shadow-sm hover:bg-red-700"
+                                                        onClick={() => setIgnoredSuggestionRows(prev => new Set(prev).add(line.rowNumber))}
+                                                    >
+                                                        <XCircle className="mr-1.5 h-3.5 w-3.5" />
+                                                        Descartar sugerencia
+                                                    </Button>
+                                                </div>
+                                            </div>
                                         ))}
-                                    </ul>
+                                    </div>
+                                )}
+
+                                {manualReviewWarnings.length > 0 && (
+                                    <div className={visibleMissingLines.length > 0 ? 'mt-3' : 'mt-2'}>
+                                        {visibleMissingLines.length > 0 && (
+                                            <p className="text-xs font-semibold">Información pendiente:</p>
+                                        )}
+                                        <ul className="mt-1 ml-5 list-disc space-y-1 text-xs">
+                                            {manualReviewWarnings.map((warning) => (
+                                                <li key={`${warning.rowNumber}-${warning.activity}`}>
+                                                    Fecha: {warning.fecha || 'sin fecha'} — {warning.message}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+
+                                {generationSummary && generationSummary.skippedTransfers.length > 0 && (
+                                    <div className="mt-3">
+                                        {(visibleMissingLines.length > 0 || manualReviewWarnings.length > 0) && (
+                                            <p className="text-xs font-semibold">Traslados no incluidos:</p>
+                                        )}
+                                        <ul className="mt-1 ml-5 list-disc space-y-1 text-xs">
+                                            {generationSummary.skippedTransfers.map((transfer) => (
+                                                <li key={`${transfer.rowNumber}-${transfer.activity}`}>
+                                                    Fila {transfer.rowNumber}: {transfer.activity} {transfer.detectedFlightNumbers.length > 0 ? `(${transfer.detectedFlightNumbers.join(', ')})` : '(sin código de vuelo)'} — {transfer.reason === 'DIRECTION_MISMATCH' ? 'dirección incompatible' : transfer.reason === 'FLIGHT_NOT_IN_DATABASE' ? 'vuelo no registrado' : 'sin código de vuelo'}.
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )}
                             </div>
                         )}
@@ -1166,7 +1421,7 @@ export function ServiceOrderGeneratorSheet({
                         <AlertDialogHeader>
                             <AlertDialogTitle>Ya existe una orden con este file</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Se encontraron {duplicateOrders.length === 1 ? 'estos datos' : 'estas órdenes'} para el file <strong>{orderData.file}</strong>. ¿Estás seguro de que deseas crear otra?
+                                Se encontraron {duplicateOrders.length === 1 ? 'estos datos' : 'estas órdenes'} para el file <strong>{orderData.file}</strong>. ¿Desea crear otra orden?
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <ul className="max-h-48 space-y-2 overflow-y-auto rounded-md border bg-muted/30 p-3 text-sm">
@@ -1178,11 +1433,62 @@ export function ServiceOrderGeneratorSheet({
                             ))}
                         </ul>
                         {generationSummary && generationSummary.skippedTransfers.length > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">Atención: {generationSummary.skippedTransfers.length} traslados no se incluyeron. Puedes volver al resumen para revisarlos.</p>}
+                        {gapWarnings.length > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">Atención: se detectaron {gapWarnings.length === 1 ? '1 inconsistencia' : `${gapWarnings.length} inconsistencias`}. Revise el resumen antes de guardar.</p>}
+                        {manualReviewWarnings.length > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">Atención: {manualReviewWarnings.length === 1 ? '1 servicio se registró' : `${manualReviewWarnings.length} servicios se registraron`} sin código de vuelo. Complete la información en el resumen.</p>}
                         <AlertDialogFooter>
                             <AlertDialogCancel disabled={isSaving} className="border-red-400 text-red-600 shadow-[0_0_10px_rgba(239,68,68,0.18)] hover:bg-red-50 hover:text-red-700 dark:border-red-500/70 dark:text-red-300 dark:hover:bg-red-950/40">Cancelar</AlertDialogCancel>
                             <AlertDialogAction disabled={isSaving} onClick={(event) => { event.preventDefault(); setIsDuplicateOpen(false); void handleSaveOrder(true); }}>
                                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Crear de todas formas
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <AlertDialog open={unknownIdioma !== null} onOpenChange={() => { /* la decisión se toma con los botones */ }}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Idioma detectado no registrado</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                El archivo madre contiene <strong>«{unknownIdioma}»</strong>, que no está registrado en la base de datos. ¿Desea agregarlo?
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isResolvingIdioma} onClick={() => void handleIgnoreUnknownIdioma()}>
+                                No, dejarlo sin idioma ({IDIOMA_NONE})
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                                disabled={isResolvingIdioma}
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    void handleAddUnknownIdioma();
+                                }}
+                            >
+                                Sí, agregar idioma
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <AlertDialog open={variantToAdd !== null} onOpenChange={(open) => { if (!open && !isAddingVariant) setVariantToAdd(null); }}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Agregar variante a la regla</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Se agregará <strong>«{variantKeyword}»</strong> a la regla{' '}
+                                <strong>«{variantToAdd?.nearMatch.rule.keyword}»</strong>.
+                                La actividad se mantiene: <strong>{variantToAdd?.nearMatch.rule.activity}</strong>.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isAddingVariant}>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction
+                                disabled={isAddingVariant}
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    void handleAddVariant();
+                                }}
+                            >
+                                {isAddingVariant && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Agregar variante
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

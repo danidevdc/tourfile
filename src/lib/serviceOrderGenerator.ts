@@ -1,6 +1,7 @@
 
 
 import type ExcelJS from 'exceljs';
+import { idiomaPlain } from './idioma';
 
 export interface ServiceOrderData {
   guia: string;
@@ -8,6 +9,7 @@ export interface ServiceOrderData {
   ref: string;
   nPax: string;
   hotel: string;
+  idioma?: string;
   services: ServiceItem[];
   observations?: string;
   nota?: string;
@@ -109,7 +111,7 @@ export async function generateServiceOrderExcel(data: ServiceOrderData): Promise
 
   const infoData = [
     { label: 'GUIA:', value: displayGuide },
-    { label: 'FILE:', value: data.file },
+    { label: 'FILE:', value: data.file, isFileRow: true },
     { label: 'REF:', value: data.ref },
     { label: 'N° PAX:', value: data.nPax },
     { label: 'HOTEL:', value: data.hotel }
@@ -121,19 +123,39 @@ export async function generateServiceOrderExcel(data: ServiceOrderData): Promise
     worksheet.getCell(`B${r}`).value = item.label;
     worksheet.getCell(`B${r}`).style = infoHeaderStyle;
 
-    worksheet.mergeCells(`C${r}:J${r}`);
-    const valueCell = worksheet.getCell(`C${r}`);
-    valueCell.value = item.value;
-    valueCell.style = infoValueStyle;
-    // Apply style to all merged cells to ensure consistent borders
-    for (let col = 3; col <= 10; col++) {
-      worksheet.getCell(r, col).style = infoValueStyle;
+    if ('isFileRow' in item && item.isFileRow) {
+      // Fila compartida: FILE a la izquierda, IDIOMA a la derecha (texto plano).
+      worksheet.mergeCells(`C${r}:G${r}`);
+      const fileCell = worksheet.getCell(`C${r}`);
+      fileCell.value = item.value;
+      fileCell.style = infoValueStyle;
+
+      worksheet.getCell(`H${r}`).value = 'IDIOMA:';
+      worksheet.getCell(`H${r}`).style = infoHeaderStyle;
+
+      worksheet.mergeCells(`I${r}:J${r}`);
+      const idiomaCell = worksheet.getCell(`I${r}`);
+      idiomaCell.value = idiomaPlain(data.idioma);
+      idiomaCell.style = infoValueStyle;
+
+      for (let col = 3; col <= 7; col++) worksheet.getCell(r, col).style = infoValueStyle;
+      for (let col = 9; col <= 10; col++) worksheet.getCell(r, col).style = infoValueStyle;
+      worksheet.getCell(r, 8).style = infoHeaderStyle;
+    } else {
+      worksheet.mergeCells(`C${r}:J${r}`);
+      const valueCell = worksheet.getCell(`C${r}`);
+      valueCell.value = item.value;
+      valueCell.style = infoValueStyle;
+      // Apply style to all merged cells to ensure consistent borders
+      for (let col = 3; col <= 10; col++) {
+        worksheet.getCell(r, col).style = infoValueStyle;
+      }
     }
   }
 
 
-  // ---- TABLE HEADER (fila 7) ----
-  const headerRowIdx = 7;
+  // ---- TABLE HEADER ----
+  const headerRowIdx = 2 + infoData.length;
   const headerRow = worksheet.getRow(headerRowIdx);
   headerRow.values = [null, 'FECHA', 'HORA', 'SERVICIO', 'VUELO', 'GUIA', 'BUS', 'CHOFER', 'TARIFA', 'OBSERVACIONES'];
   headerRow.eachCell((cell, col) => {
