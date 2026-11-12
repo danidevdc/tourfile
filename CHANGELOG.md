@@ -14,6 +14,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.
 - Nuevo módulo `estadisticas` en «Asignar Módulos por Usuario». El administrador lo tiene disponible por defecto; los demás usuarios podrán recibirlo cuando se habilite la ruta del módulo.
 
+## [3.7.1] - 2026-11-12
+
+### Corregido
+
+- El idioma de un file ya no hereda el valor de otro file del mismo bloque cuando el propio es personalizado o está vacío.
+- La vista previa simple escapa los datos de la orden antes de insertarlos como HTML, evitando inyección de contenido.
+
 ## [3.7.0] - 2026-11-12
 
 ### Idioma en órdenes de servicio
