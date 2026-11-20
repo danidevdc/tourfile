@@ -49,6 +49,7 @@ export function ManualOrderForm({
     activities,
     flights,
     buses,
+    initialAddServiceOpen: true,
   });
 
   return (

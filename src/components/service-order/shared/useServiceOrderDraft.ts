@@ -71,6 +71,8 @@ interface UseServiceOrderDraftParams {
   onOrderSaved?: () => void;
   /** Solo automatizado: limpia estado de Excel/diagnósticos al limpiar el formulario. */
   onAfterClear?: () => void;
+  /** Abre la ficha de alta de servicios al montar (solo flujo manual). */
+  initialAddServiceOpen?: boolean;
 }
 
 export function useServiceOrderDraft({
@@ -87,6 +89,7 @@ export function useServiceOrderDraft({
   onFileEdited,
   onOrderSaved,
   onAfterClear,
+  initialAddServiceOpen = false,
 }: UseServiceOrderDraftParams) {
   const { currentUser } = useAuth();
   const { toast } = useToast();
@@ -114,7 +117,7 @@ export function useServiceOrderDraft({
   const [isDuplicatedMode, setIsDuplicatedMode] = useState(false);
 
   const [isAdicionalesOpen, setIsAdicionalesOpen] = useState(false);
-  const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
+  const [isAddServiceOpen, setIsAddServiceOpen] = useState(initialAddServiceOpen);
 
   // Calculate if split mode can be enabled (only with exactly 1 guide and 1 driver)
   const splitModeStatus = useMemo(() => {
