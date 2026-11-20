@@ -782,6 +782,12 @@ export function ServiceOrderGeneratorSheet({
     const driverOptions = (busTypeSelection === 'CONT.' ? externalDrivers : ownDrivers).map(d => ({ value: d.name.toUpperCase(), label: d.name.replace(/^CONT\\s/i, ''), key: d.id }));
     const activityOptions = activities.map(a => ({ value: a.name.toUpperCase(), label: a.name, key: a.id }));
     const isAddServiceDisabled = !newService.fecha.trim() || !newService.servicio.trim();
+    // En creación manual no hay Excel: Ref y Pax siempre son editables.
+    // En modo automatizado se bloquean hasta que el usuario los desbloquee con el lápiz.
+    const refLocked = isAutomatedMode && !isRefUnlocked;
+    const paxLocked = isAutomatedMode && !isPaxUnlocked;
+    // Evita que el botón Guardar llegue a Firestore con una orden incompleta.
+    const draftError = getServiceOrderDraftError(orderData);
 
     const filteredFlightOptions = useMemo(() => {
         const createOption = (f: PredefinedFlight) => ({ value: f.flightNumber, key: f.id, label: `${f.flightNumber} (${f.time})` });
@@ -842,7 +848,7 @@ export function ServiceOrderGeneratorSheet({
 
     return (
         <Sheet open={isOpen} onOpenChange={onClose}>
-            <SheetContent side="top" className="w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto">
+            <SheetContent side="top" aria-describedby={undefined} className="w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto">
                 <TooltipProvider>
                 <SheetHeader className="space-y-0">
                     <SheetTitle className="text-2xl font-headline text-primary">
@@ -852,24 +858,28 @@ export function ServiceOrderGeneratorSheet({
                 <div className="flex-grow min-h-0 overflow-y-auto mobile-padding relative -mt-2">
                     <div className="space-y-4 py-2">
                         <div className="space-y-4 p-3 sm:p-4 border rounded-lg bg-card">
-                            {/* Chip compacto del archivo subido, en su propia fila */}
-                            {selectedFile ? (
-                                <div className="flex items-center gap-2 w-fit rounded-full border border-green-500/50 bg-green-50 dark:bg-emerald-950/30 px-3 py-1.5 text-sm">
-                                    <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
-                                    <FileSpreadsheet className="h-3.5 w-3.5 text-green-700 dark:text-emerald-400 shrink-0" />
-                                    <span className="text-green-800 dark:text-emerald-200 font-medium truncate max-w-[240px]">{selectedFile.name}</span>
-                                    <button type="button" onClick={clearFile} className="text-green-600/60 hover:text-destructive transition-colors">
-                                        <X className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            ) : (
-                                <div>
-                                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="w-fit justify-start">
-                                        <Upload className="mr-2 h-4 w-4" />Seleccionar archivo .xlsx
-                                    </Button>
-                                </div>
+                            {/* El Excel es exclusivo de la generación automatizada. La orden manual se crea desde cero. */}
+                            {isAutomatedMode && (
+                                <>
+                                    {selectedFile ? (
+                                        <div className="flex items-center gap-2 w-fit rounded-full border border-green-500/50 bg-green-50 dark:bg-emerald-950/30 px-3 py-1.5 text-sm">
+                                            <span className="h-2 w-2 rounded-full bg-green-500 shrink-0" />
+                                            <FileSpreadsheet className="h-3.5 w-3.5 text-green-700 dark:text-emerald-400 shrink-0" />
+                                            <span className="text-green-800 dark:text-emerald-200 font-medium truncate max-w-[240px]">{selectedFile.name}</span>
+                                            <button type="button" onClick={clearFile} className="text-green-600/60 hover:text-destructive transition-colors">
+                                                <X className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="w-fit justify-start">
+                                                <Upload className="mr-2 h-4 w-4" />Seleccionar archivo .xlsx
+                                            </Button>
+                                        </div>
+                                    )}
+                                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls" />
+                                </>
                             )}
-                            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".xlsx,.xls" />
 
                             <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[175px_minmax(0,1fr)] lg:items-end">
                                 <div ref={fileFieldWrapperRef} className="relative min-[480px]:col-span-2 sm:col-span-2 lg:col-span-1">
@@ -886,11 +896,13 @@ export function ServiceOrderGeneratorSheet({
                                             className={cn("rounded-md ring-2 ring-blue-200 dark:ring-blue-500/30 shadow-[0_0_0_3px_rgba(47,111,237,0.10)]", orderData.file && "border-green-500")}
                                             autoComplete="off"
                                         />
-                                        <Button type="button" onClick={() => handleSearchFile()} size="icon" className="shrink-0" disabled={!selectedFile || !orderData.file || isProcessingSearch}>
-                                            {isProcessingSearch ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                                        </Button>
+                                        {isAutomatedMode && (
+                                            <Button type="button" onClick={() => handleSearchFile()} size="icon" className="shrink-0" disabled={!selectedFile || !orderData.file || isProcessingSearch}>
+                                                {isProcessingSearch ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                            </Button>
+                                        )}
                                     </div>
-                                    {showFileSuggestions && fileSuggestions.length > 0 && (
+                                    {isAutomatedMode && showFileSuggestions && fileSuggestions.length > 0 && (
                                         <div className="absolute z-20 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md">
                                             {fileSuggestions.map(f => (
                                                 <button
@@ -906,7 +918,7 @@ export function ServiceOrderGeneratorSheet({
                                     )}
                                 </div>
 
-                                <div className="flex flex-col gap-3 transition-opacity min-[480px]:col-span-2 sm:col-span-2 lg:col-span-1 lg:grid lg:grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1.2fr)_190px]" style={{ opacity: fileSearchStatus === "found" ? 1 : 0.45 }}>
+                                <div className="flex flex-col gap-3 transition-opacity min-[480px]:col-span-2 sm:col-span-2 lg:col-span-1 lg:grid lg:grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1.2fr)_190px]" style={{ opacity: !isAutomatedMode || fileSearchStatus === "found" ? 1 : 0.45 }}>
                                     <div className="grid grid-cols-[minmax(0,1fr)_90px] gap-3 lg:contents">
                                     <div className="min-w-0">
                                         <Label htmlFor="ref">Ref (Grupo):</Label>
@@ -914,20 +926,22 @@ export function ServiceOrderGeneratorSheet({
                                             <Input
                                                 id="ref"
                                                 value={orderData.ref}
-                                                readOnly={!isRefUnlocked}
-                                                tabIndex={isRefUnlocked ? 0 : -1}
-                                                onMouseDown={e => { if (!isRefUnlocked) e.preventDefault(); }}
+                                                readOnly={refLocked}
+                                                tabIndex={refLocked ? -1 : 0}
+                                                onMouseDown={e => { if (refLocked) e.preventDefault(); }}
                                                 onChange={e => handleInputChange('ref', e.target.value)}
-                                                className={cn("pr-8", !isRefUnlocked && "cursor-default", orderData.ref && !isRefUnlocked && "border-green-500 bg-green-50 dark:bg-emerald-950/20")}
+                                                className={cn("pr-8", refLocked && "cursor-default", orderData.ref && !refLocked && "border-green-500 bg-green-50 dark:bg-emerald-950/20")}
                                             />
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsRefUnlocked(v => !v)}
-                                                title={isRefUnlocked ? "Bloquear edición" : "Editar manualmente"}
-                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                            >
-                                                {isRefUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                                            </button>
+                                            {isAutomatedMode && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsRefUnlocked(v => !v)}
+                                                    title={isRefUnlocked ? "Bloquear edición" : "Editar manualmente"}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                >
+                                                    {isRefUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                     <div className="min-w-0">
@@ -936,21 +950,23 @@ export function ServiceOrderGeneratorSheet({
                                             <Input
                                                 id="nPax"
                                                 value={orderData.nPax}
-                                                readOnly={!isPaxUnlocked}
-                                                tabIndex={isPaxUnlocked ? 0 : -1}
-                                                onMouseDown={e => { if (!isPaxUnlocked) e.preventDefault(); }}
+                                                readOnly={paxLocked}
+                                                tabIndex={paxLocked ? -1 : 0}
+                                                onMouseDown={e => { if (paxLocked) e.preventDefault(); }}
                                                 onChange={e => handleInputChange('nPax', e.target.value)}
                                                 maxLength={3}
-                                                className={cn("text-left pr-7", !isPaxUnlocked && "cursor-default", orderData.nPax && !isPaxUnlocked && "border-green-500 bg-green-50 dark:bg-emerald-950/20")}
+                                                className={cn("text-left pr-7", paxLocked && "cursor-default", orderData.nPax && !paxLocked && "border-green-500 bg-green-50 dark:bg-emerald-950/20")}
                                             />
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsPaxUnlocked(v => !v)}
-                                                title={isPaxUnlocked ? "Bloquear edición" : "Editar manualmente"}
-                                                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                            >
-                                                {isPaxUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                                            </button>
+                                            {isAutomatedMode && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsPaxUnlocked(v => !v)}
+                                                    title={isPaxUnlocked ? "Bloquear edición" : "Editar manualmente"}
+                                                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                                >
+                                                    {isPaxUnlocked ? <Lock className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                     </div>
@@ -1334,6 +1350,11 @@ export function ServiceOrderGeneratorSheet({
                     )}
                 </div>
                 <div className="pt-4 border-t gap-2 flex flex-wrap justify-end items-center">
+                    {draftError && !isSaving && (
+                        <p className="w-full text-xs text-muted-foreground" role="status">
+                            Complete la orden para guardar: {draftError}
+                        </p>
+                    )}
                     <Button variant="outline" onClick={handleClearForm} className="mr-auto border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive">
                         <Eraser className="mr-2 h-4 w-4" />
                         Limpiar Formulario
@@ -1411,7 +1432,7 @@ export function ServiceOrderGeneratorSheet({
                         </TooltipContent>
                     </Tooltip>
                     <Button variant="outline" onClick={onClose} className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive">Cerrar</Button>
-                    <Button onClick={() => void handleSaveOrder()} disabled={isSaving || isLoadingData || isCheckingDuplicate}>
+                    <Button onClick={() => void handleSaveOrder()} disabled={isSaving || isLoadingData || isCheckingDuplicate || Boolean(draftError)}>
                         <Save className="mr-2 h-4 w-4" />
                         {isCheckingDuplicate ? 'Verificando file...' : 'Guardar orden'}
                     </Button>
