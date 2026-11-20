@@ -3,8 +3,9 @@
 /**
  * SHARED — Guías/choferes adicionales y alta manual de servicios.
  *
- * Estos paneles son idénticos en MANUAL y AUTOMATIZADO. La única diferencia
- * es el texto del tooltip ("Manualmente" vs "Adicional"), recibido por prop.
+ * Mismo panel en MANUAL y AUTOMATIZADO. El flujo manual usa botones con texto
+ * y la ficha de alta abierta por defecto; el automatizado conserva íconos con
+ * tooltip y la ficha plegada.
  *
  * PROHIBIDO: Excel, uploader o generación automática de servicios.
  */
@@ -51,17 +52,20 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
 
   return (
     <>
-      {/* Botones-ícono lado a lado: cada uno activa/desactiva su propia ficha debajo */}
-      <div className="flex items-center gap-2">
+      {/* Interruptores de las fichas: con texto en manual, solo ícono en automatizada */}
+      <div className="flex flex-wrap items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               type="button"
               variant={isAdicionalesOpen ? "secondary" : "outline"}
-              size="icon"
+              size={isAutomatedMode ? "icon" : "default"}
+              aria-expanded={isAdicionalesOpen}
+              aria-label={isAutomatedMode ? 'Guías / Choferes adicionales' : undefined}
               onClick={() => setIsAdicionalesOpen(v => !v)}
             >
-              <UsersRound className="h-4 w-4" />
+              <UsersRound className={cn("h-4 w-4", !isAutomatedMode && "mr-2")} />
+              {!isAutomatedMode && "Guías / Choferes"}
             </Button>
           </TooltipTrigger>
           <TooltipContent>Guías / Choferes Adicionales</TooltipContent>
@@ -71,10 +75,13 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
             <Button
               type="button"
               variant={isAddServiceOpen ? "secondary" : "outline"}
-              size="icon"
+              size={isAutomatedMode ? "icon" : "default"}
+              aria-expanded={isAddServiceOpen}
+              aria-label={isAutomatedMode ? 'Añadir servicio adicional' : undefined}
               onClick={() => setIsAddServiceOpen(v => !v)}
             >
-              <CirclePlus className="h-4 w-4" />
+              <CirclePlus className={cn("h-4 w-4", !isAutomatedMode && "mr-2")} />
+              {!isAutomatedMode && "Agregar servicio"}
             </Button>
           </TooltipTrigger>
           <TooltipContent>Añadir Servicio {isAutomatedMode ? 'Adicional' : 'Manualmente'}</TooltipContent>
@@ -152,14 +159,15 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
       )}
 
       {isAddServiceOpen && (
-        <div className="flex items-end gap-2 mt-3 p-3 rounded-lg border bg-zinc-50 dark:bg-zinc-900/50">
-          <div style={{ width: '150px' }}>
-            <Label>Fecha</Label>
-            <Input type="date" value={newService.fecha} onChange={(e) => handleNewServiceChange('fecha', e.target.value)} className="mt-1 w-full" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[150px_minmax(250px,1fr)_minmax(200px,1fr)_100px_auto] items-end gap-2 mt-3 p-3 rounded-lg border bg-zinc-50 dark:bg-zinc-900/50">
+          <div>
+            <Label htmlFor="new-service-fecha">Fecha</Label>
+            <Input id="new-service-fecha" type="date" value={newService.fecha} onChange={(e) => handleNewServiceChange('fecha', e.target.value)} className="mt-1 w-full" />
           </div>
-          <div className="flex-grow" style={{ minWidth: '250px' }}>
+          <div>
             <Label>Actividad</Label>
             <Combobox
+              aria-label="Actividad"
               options={activityOptions}
               value={newService.servicio}
               onSelect={handleActivitySelect}
@@ -168,9 +176,10 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
               triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", newService.servicio && "border-green-500 font-medium")}
             />
           </div>
-          <div className="flex-grow" style={{ minWidth: '200px' }}>
+          <div>
             <Label>Vuelo</Label>
             <Combobox
+              aria-label="Vuelo"
               options={filteredFlightOptions}
               value={newService.vuelo || ''}
               onSelect={handleFlightSelect}
@@ -180,11 +189,11 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
               disabled={!(newService.servicio?.toUpperCase().includes('TRF') || newService.servicio?.toUpperCase().includes('APTO'))}
             />
           </div>
-          <div style={{ width: '100px' }}>
-            <Label>Hora</Label>
-            <Input value={newService.hora} onChange={handleTimeInputChange} onBlur={handleTimeInputBlur} placeholder="HH:mm" maxLength={5} className="mt-1 w-full" />
-          </div>
           <div>
+            <Label htmlFor="new-service-hora">Hora</Label>
+            <Input id="new-service-hora" value={newService.hora} onChange={handleTimeInputChange} onBlur={handleTimeInputBlur} placeholder="HH:mm" maxLength={5} className="mt-1 w-full" />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-1">
             <Button onClick={addNewServiceRow} variant="default" className="w-full bg-blue-600 hover:bg-blue-700" disabled={isAddServiceDisabled}>
               <PlusCircle className="mr-2 h-5 w-5" />Añadir
             </Button>

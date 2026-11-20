@@ -41,6 +41,7 @@ Documento operativo para humanos y agentes de IA. Antes de cambiar un componente
 - `ref` y `nPax` siempre editables; no se muestran lápices de bloqueo.
 - **Guardar** permanece deshabilitado hasta: `file` + `idioma` + `guía` + al menos un servicio, y **todos** los servicios con `fecha` y `servicio`.
 - Guardar **no** requiere `selectedFile`, `excelData` ni `fileSearchStatus`.
+- La ficha de alta de servicios arranca desplegada y el botón dice **«Agregar servicio»**; el modal manual lleva borde celeste. La automatizada conserva el ícono «+», la ficha plegada y borde verde.
 - El formulario manual no debe importar `xlsx`, `exceljs`, `excel-utils`, `excelCellStyles`, `serviceOrderProcessor` ni `serviceOrderGeneratorHelpers`. Para ordenar usa `serviceOrderSorting`.
 
 **Tests**
@@ -420,6 +421,7 @@ Documento operativo para humanos y agentes de IA. Antes de cambiar un componente
 | **Entrada** | `/service-order` → **Nueva orden** | `/service-order` → **Generar Orden Automatizada** |
 | **Componente** | `ManualOrderForm` (router con `isAutomatedMode=false`) | `AutomatedOrderForm` (router con `isAutomatedMode=true`) |
 | **Título del formulario** | "Nueva orden de servicio" | "Generar orden automatizada" |
+| **Color del modal** | Borde celeste (`sky-400`) | Borde verde (`emerald-500`) |
 | **Excel / uploader** | ❌ No existe | ✅ Cargador `.xlsx` obligatorio para generar |
 | **Búsqueda de file** | ❌ No existe | ✅ Botón de búsqueda + sugerencias |
 | **"Generar Servicios"** | ❌ No existe | ✅ Existe y usa `serviceOrderProcessor` |

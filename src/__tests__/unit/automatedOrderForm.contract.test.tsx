@@ -161,4 +161,27 @@ describe('Contrato del flujo AUTOMATIZADO (AutomatedOrderForm)', () => {
     await waitFor(() => expect(saveButton.disabled).toBe(true));
     expect(screen.getByText(/Ingrese el número de file/i)).toBeTruthy();
   });
+
+  it('conserva la ficha de alta plegada y sin botones de texto', () => {
+    render(<AutomatedSheetHarness />);
+
+    expect(screen.queryByRole('button', { name: 'Agregar servicio' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guías / Choferes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Añadir$/i })).toBeNull();
+
+    const guidesToggle = screen.getByRole('button', { name: 'Guías / Choferes adicionales' });
+    const addToggle = screen.getByRole('button', { name: 'Añadir servicio adicional' });
+    expect(guidesToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(addToggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('pinta el modal automatizado con borde verde', () => {
+    render(<AutomatedSheetHarness />);
+
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.className).toContain('border-2');
+    expect(dialog.className).toContain('border-emerald-500');
+    expect(dialog.className).toContain('dark:border-emerald-400');
+    expect(dialog.className).not.toContain('border-sky-400');
+  });
 });
