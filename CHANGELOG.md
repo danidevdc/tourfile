@@ -14,6 +14,14 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.
 - Nuevo módulo `estadisticas` en «Asignar Módulos por Usuario». El administrador lo tiene disponible por defecto; los demás usuarios podrán recibirlo cuando se habilite la ruta del módulo.
 
+## [3.7.2] - 2026-11-20
+
+### Órdenes de servicio
+
+- La creación manual vuelve a ser independiente del Excel: no muestra el cargador de archivo, permite editar Ref y Nº Pax desde el inicio y puede guardarse desde cero. La generación automatizada conserva la carga del Excel y el bloqueo de esos campos después de la búsqueda.
+- El motor automatizado ignora por completo las líneas de proveedores excluidos configurados en `agency.excludedServiceLineKeywords` (inicialmente `ANAVIN`), para no generar servicios del interior.
+- El botón «Guardar orden» permanece deshabilitado hasta que la orden tenga file, idioma, guía y al menos un servicio completo; el formulario indica el dato que falta.
+
 ## [3.7.1] - 2026-11-12
 
 ### Corregido

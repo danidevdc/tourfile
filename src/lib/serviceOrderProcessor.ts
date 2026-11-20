@@ -3,6 +3,7 @@
 
 import type { ServiceOrderRule } from './serviceOrderRuleService';
 import type { Activity, PredefinedFlight, ServiceItem } from './serviceOrderService';
+import { agency } from '@/config/agency';
 import { getValidDateFromExcelCell } from './validators';
 import { formatDateDDMMYYYY, parseDateDDMMYYYY } from './formatters';
 import {
@@ -142,6 +143,19 @@ const hasLpbConnection = (activityText: string): boolean => {
   return /\bLPB\b/i.test(activityText);
 };
 
+const EXCLUDED_SERVICE_LINE_KEYWORDS = agency.excludedServiceLineKeywords.map(normalizeRuleText);
+
+/**
+ * Líneas de proveedores/sectores que no pertenecen a La Paz y que el motor
+ * automatizado debe ignorar por completo. Se comparan sin acentos, mayúsculas
+ * ni puntuación para que "100-Anavin-..." también quede excluida.
+ */
+function isExcludedServiceLine(text: string): boolean {
+  const normalized = normalizeRuleText(text);
+  if (!normalized) return false;
+  return EXCLUDED_SERVICE_LINE_KEYWORDS.some((keyword) => normalized.includes(keyword));
+}
+
 /**
  * Checks if a value from an Excel cell is a valid date (either a Date object or an Excel serial number).
  * @param cellValue The value from the cell.
@@ -266,6 +280,12 @@ export function generateServicesFromExcelColumnWithDiagnostics(
     }
 
     if (activityText) {
+      // Proveedores del interior (p. ej. ANAVIN): no generan servicio,
+      // sugerencia ni advertencia. La lista vive en src/config/agency.ts.
+      if (i >= headerRows && isExcludedServiceLine(rawActivityText)) {
+        continue;
+      }
+
       const diagnosticText = rawActivityText.replace(/\s+/g, ' ').trim();
       const matches = findRuleMatches(rawActivityText, activeRules);
       const isHotelLine = isHotelServiceLine(rawActivityText, hotelNames);
