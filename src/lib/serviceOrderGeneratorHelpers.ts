@@ -1,5 +1,4 @@
-import { parse } from 'date-fns';
-import type { Hotel, ServiceItem } from '@/lib/serviceOrderService';
+import type { Hotel } from '@/lib/serviceOrderService';
 import { canonicalIdioma, detectedIdiomaValue, isIdiomaLabel } from '@/lib/idioma';
 
 export type ExcelCell = string | number | boolean | null | undefined;
@@ -236,22 +235,7 @@ export function findFileInExcelData(
 /**
  * Sorts service items by date, then by time (items without a time sort last).
  *
- * Pure — mirrors sortServiceItems from ServiceOrderGeneratorSheet.
+ * Re-exported from `serviceOrderSorting` (Excel-free) so the manual flow can
+ * use it without importing the automated generator helpers.
  */
-export function sortServiceItems(items: ServiceItem[]): ServiceItem[] {
-  return [...items].sort((a, b) => {
-    try {
-      const dateA = a.fecha ? parse(a.fecha, "dd/MM/yyyy", new Date()).getTime() : 0;
-      const dateB = b.fecha ? parse(b.fecha, "dd/MM/yyyy", new Date()).getTime() : 0;
-      if (dateA !== dateB) return dateA - dateB;
-    } catch { /* invalid date format, fall through to time comparison */ }
-
-    const hasTimeA = a.hora && a.hora.trim() !== '';
-    const hasTimeB = b.hora && b.hora.trim() !== '';
-
-    if (hasTimeA && !hasTimeB) return -1;
-    if (!hasTimeA && hasTimeB) return 1;
-    if (hasTimeA && hasTimeB) return a.hora.localeCompare(b.hora);
-    return 0;
-  });
-}
+export { sortServiceItems } from './serviceOrderSorting';
