@@ -20,6 +20,13 @@ export const agency = {
   /** Cities this agency operates tours in. Used for rule-matching UI. */
   cities: ["La Paz", "Uyuni"] as const,
 
+  /**
+   * Proveedores/secciones cuyas líneas debe ignorar por completo el motor
+   * automatizado (no generan servicio, sugerencia ni advertencia).
+   * Agregue aquí los nombres que no pertenezcan a La Paz.
+   */
+  excludedServiceLineKeywords: ["ANAVIN"] as const,
+
   /** Daily WhatsApp report reminder shown in generated service orders. */
   defaultServiceOrderNote:
     "TODOS LOS GUÍAS DEBEN ENVIAR UN INFORME DIARIO POR WHATSAPP A LA SEÑORA JUDITH SOBRE LOS SERVICIOS REALIZADOS.\n" +

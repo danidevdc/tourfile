@@ -426,4 +426,25 @@ describe('generateServicesFromExcelColumnWithDiagnostics', () => {
     expect(result.diagnostics.manualReviewWarnings[0].activity).toBe('TRF IN');
     expect(result.skippedTransfers).toEqual([]);
   });
+
+  it('ignora por completo las líneas de proveedores excluidos como ANAVIN', () => {
+    const excelData: any[][] = Array.from({ length: 11 }, () => [null, null]);
+    excelData[9] = [null, '100-Anavin-Private transfer from airport to hotel - Day time-'];
+    excelData[10] = [null, '100-ANAVIN-Private transfer from airport to hotel - AV 105 CUZ/LPB'];
+
+    const result = generateServicesFromExcelColumnWithDiagnostics(
+      excelData,
+      1,
+      [transferRule('TRF IN')],
+      [],
+      [flight('AV105', 'LLEGA A LA PAZ', '14:45')],
+      { headerRows: 9 }
+    );
+
+    expect(result.services).toEqual([]);
+    expect(result.diagnostics.manualReviewWarnings).toEqual([]);
+    expect(result.diagnostics.unmatchedLines).toEqual([]);
+    expect(result.skippedTransfers).toEqual([]);
+    expect(result.diagnostics.serviceLines).toBe(0);
+  });
 });
