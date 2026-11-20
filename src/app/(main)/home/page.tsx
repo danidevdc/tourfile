@@ -110,7 +110,7 @@ export default function HomePage() {
     return () => { clearInterval(interval); document.removeEventListener('visibilitychange', handle); };
   }, [authLoading, currentUser?.uid]);
 
-  const appVersion = `${version} - DC - DEV`;
+  const appVersion = `${version} - DC`;
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen mobile-padding bg-background">
