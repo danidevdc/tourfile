@@ -14,6 +14,22 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.
 - Nuevo módulo `estadisticas` en «Asignar Módulos por Usuario». El administrador lo tiene disponible por defecto; los demás usuarios podrán recibirlo cuando se habilite la ruta del módulo.
 
+## [3.7.3] - 2026-11-20
+
+### Arquitectura de órdenes de servicio
+
+- Los formularios de creación quedaron separados en `manual/`, `automated/` y `shared/`; `ServiceOrderGeneratorSheet` es solo el router que elige el flujo según `isAutomatedMode`.
+- El flujo manual ya no puede importar Excel ni el motor automatizado: una regla ESLint bloquea `xlsx`, `exceljs`, helpers de Excel y componentes de `automated/` desde `manual/**`.
+- `sortServiceItems` se movió a `serviceOrderSorting` (libre de Excel) y se re-exporta para mantener compatibilidad.
+- Pruebas de contrato independientes para manual y automatizada, además de las pruebas existentes de generación, guardado y ANAVIN.
+
+### Guardrails para agentes de IA
+
+- Nuevo `AGENTS.md` con mapa de módulos, invariantes de cada flujo, checklist previo y definición de terminado.
+- Nuevo `docs/FLOWS.md` con consumidores de componentes compartidos y reglas "no hacer" por flujo.
+- Plantilla de PR con flujos afectados, tests por flujo, verificación técnica y cambios de datos.
+- Guía y script idempotente de protección de ramas para `master` y `develop`.
+
 ## [3.7.2] - 2026-11-20
 
 ### Órdenes de servicio

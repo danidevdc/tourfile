@@ -33,6 +33,8 @@ export interface ServiceOrderSummaryProps {
   showTarifa?: boolean;
   canRemove?: (index: number) => boolean;
   disableAssignment?: boolean;
+  /** Mensaje cuando no hay servicios. El flujo manual no debe mencionar Excel. */
+  emptyMessage?: string;
 }
 
 function readDate(value: string) {
@@ -44,6 +46,7 @@ export function CompactServiceOrderSummary({
   services, headerGuide, activityOptions, guideOptions, busOptions, driverOptions, flights,
   selectedServices, onSelectService, onSelectAll, onChange, onTimeChange, onTimeBlur, onRemove,
   showSelection = true, showTarifa = false, canRemove = () => true, disableAssignment = false,
+  emptyMessage = "Aún no hay servicios. Genera los del Excel o añade uno manualmente.",
 }: ServiceOrderSummaryProps) {
   const id = useId();
   const allSelected = services.length > 0 && services.every((_, index) => selectedServices.has(index));
@@ -68,7 +71,7 @@ export function CompactServiceOrderSummary({
         )}
       </div>
       <div className={styles.list}>
-        {services.length === 0 && <p className={styles.empty}>Aún no hay servicios. Genera los del Excel o añade uno manualmente.</p>}
+        {services.length === 0 && <p className={styles.empty}>{emptyMessage}</p>}
         {services.map((service, index) => {
           const sameDay = index > 0 && services[index - 1].fecha === service.fecha;
           if (!sameDay) dayGroup++;
