@@ -81,14 +81,72 @@ Detalle por flujo, invariantes y tests: [`docs/FLOWS.md`](docs/FLOWS.md).
 
 ---
 
+## Lectura obligatoria al iniciar
+
+Al empezar un chat o retomar el repo:
+
+1. Lee este `AGENTS.md` completo.
+2. Lee `docs/FLOWS.md` y la sección del flujo que vas a tocar.
+3. Lee el test de contrato del flujo (tabla de tests).
+4. Si `graphify-out/` existe y está fresco, úsalo para consultas de arquitectura.
+
+No empieces a editar hasta completar esta lectura.
+
+---
+
+## Plan obligatorio antes de editar
+
+Incluso para un cambio mínimo, escribe un plan breve (3–6 bullets) antes de tocar código:
+
+1. Flujo/módulo afectado.
+2. Componentes compartidos y consumidores revisados.
+3. Cambio mínimo propuesto.
+4. Tests de contrato que se actualizarán.
+5. Verificación: typecheck, lint, tests, build y evidencia visual si aplica.
+6. Versión propuesta si se va a publicar.
+
+Para un cambio de una línea, el plan puede ser de tres líneas; no lo omitas.
+
+---
+
+## Evidencia visual y funcional
+
+- **Cambios de UI:** captura del estado **antes** y **después**, en claro/oscuro si aplica. Guarda las imágenes en `test-results/` y comparte las rutas.
+- **Cambios de lógica, datos o backend:** no se exige captura; la evidencia son tests, diff y salida de comandos.
+- No se acepta “se ve bien” sin evidencia.
+
+---
+
+## Versionado y release
+
+- **“Súbelo”** significa: rama corta → PR a `develop` → CI → merge → PR de release `develop` → `master` → CI → merge.
+- Bug fix, ajuste de UI o refactor interno: **patch** (`3.7.3 → 3.7.4`).
+- Nueva funcionalidad visible: **minor** (`3.7.4 → 3.8.0`).
+- Cambio incompatible: **major** (`3.8.0 → 4.0.0`).
+- Solo documentación: **sin bump**, salvo que se publique como release.
+- El agente debe indicar la versión propuesta en el plan y actualizar `CHANGELOG.md` si hay cambio visible.
+
+---
+
+## Graphify y ahorro de tokens
+
+- `graphify-out/` es un grafo de arquitectura: úsalo para preguntas de relaciones, consumidores y ubicación de módulos antes de leer archivos.
+- Un grafo viejo puede mentir. Revisa la fecha de `graphify-out/GRAPH_REPORT.md`; si es anterior al último release grande, regenéralo con el skill `graphify` antes de confiar en él.
+- Graphify no sustituye los tests, `AGENTS.md` ni `docs/FLOWS.md`.
+
+---
+
 ## Definición de terminado
 
+- [ ] Plan breve y flujos afectados escritos antes de editar.
 - [ ] `npm.cmd run typecheck` sin errores.
 - [ ] `npm.cmd run lint` sin **errores nuevos** (puede haber warnings preexistentes).
 - [ ] `npm.cmd run test:unit` en verde.
 - [ ] `npm.cmd run build` si no hay dev server levantado (no lo ejecutes si el usuario pidió no hacerlo).
-- [ ] Prueba visual en claro y oscuro si cambió UI.
+- [ ] Evidencia visual antes/después si cambió UI.
 - [ ] `CHANGELOG.md` actualizado si cambió comportamiento visible.
+- [ ] Versión propuesta (patch/minor/major/sin bump) indicada.
+- [ ] `graphify-out/` regenerado si se usó y estaba viejo.
 - [ ] PR con los flujos afectados marcados y los tests por flujo indicados.
 
 ---
@@ -117,8 +175,9 @@ Detalle por flujo, invariantes y tests: [`docs/FLOWS.md`](docs/FLOWS.md).
 - Los features/fixes se integran a `develop` por **Pull Request**.
 - **`master` es solo release**: se actualiza con un **merge desde `develop`** (PR de release). **Nunca** commit directo a `master`.
 - No hacer `force push` ni borrar `master`/`develop`.
-- El check requerido es **`CI - Tests`** (workflow `.github/workflows/test.yml`).
+- El check requerido es **`test`** (job del workflow `.github/workflows/test.yml`; GitHub lo reporta así en la API).
 - Configuración recomendada y script idempotente: [`docs/BRANCH_PROTECTION.md`](docs/BRANCH_PROTECTION.md) y `scripts/protect-branches.ps1`.
+- La protección ya está aplicada: PR obligatorio, check `test`, 0 aprobaciones, sin force push ni borrado, y aplica a admins.
 
 ```text
 feature/*  ──PR──▶  develop  ──PR de release (merge)──▶  master
