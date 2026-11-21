@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ServiceOrderGeneratorSheet } from '@/components/service-order/ServiceOrderGeneratorSheet';
 import type { ServiceOrderData } from '@/lib/serviceOrderGenerator';
@@ -186,5 +186,40 @@ describe('Contrato del flujo MANUAL (ManualOrderForm)', () => {
 
     expect(screen.getByText('Aún no hay servicios. Añade uno manualmente.')).toBeTruthy();
     expect(screen.queryByText(/Genera los del Excel/i)).toBeNull();
+  });
+
+  it('muestra «Agregar servicio» y la ficha de alta ya desplegada', () => {
+    render(<ManualSheetHarness initial={emptyManualOrder} />);
+
+    expect(screen.getByRole('button', { name: 'Agregar servicio' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Guías / Choferes' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Añadir$/i })).toBeTruthy();
+    expect(screen.getByPlaceholderText('HH:mm')).toBeTruthy();
+  });
+
+  it('pinta el modal manual con borde celeste', () => {
+    render(<ManualSheetHarness initial={emptyManualOrder} />);
+
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.className).toContain('border-2');
+    expect(dialog.className).toContain('border-sky-400');
+    expect(dialog.className).toContain('dark:border-sky-500');
+    expect(dialog.className).not.toContain('border-emerald-500');
+  });
+
+  it('alterna la ficha de alta y expone su estado', () => {
+    render(<ManualSheetHarness initial={emptyManualOrder} />);
+
+    const toggle = screen.getByRole('button', { name: 'Agregar servicio' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Añadir$/i })).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: /^Añadir$/i })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Añadir$/i })).toBeTruthy();
   });
 });

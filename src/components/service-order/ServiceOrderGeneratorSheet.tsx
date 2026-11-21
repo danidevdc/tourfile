@@ -14,6 +14,7 @@
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 import { ManualOrderForm } from './manual/ManualOrderForm';
 import { AutomatedOrderForm } from './automated/AutomatedOrderForm';
@@ -53,7 +54,12 @@ export function ServiceOrderGeneratorSheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="top" aria-describedby={undefined} className="w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto">
+      <SheetContent side="top" aria-describedby={undefined} className={cn(
+        'w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto border-2',
+        isAutomatedMode
+          ? 'border-emerald-500 dark:border-emerald-400'
+          : 'border-sky-400 dark:border-sky-500'
+      )}>
         <TooltipProvider>
           <SheetHeader className="space-y-0">
             <SheetTitle className="text-2xl font-headline text-primary">
