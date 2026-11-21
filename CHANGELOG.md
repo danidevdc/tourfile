@@ -9,14 +9,16 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-### Órdenes de servicio
-
-- «Nueva orden» muestra la ficha de alta de servicios desplegada y un botón «Agregar servicio» con texto; el modal manual lleva borde celeste y el automatizado borde verde para distinguirlos de un vistazo.
-
 ### Permisos de módulos
 
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.
 - Nuevo módulo `estadisticas` en «Asignar Módulos por Usuario». El administrador lo tiene disponible por defecto; los demás usuarios podrán recibirlo cuando se habilite la ruta del módulo.
+
+## [3.7.4] - 2026-11-20
+
+### Órdenes de servicio
+
+- «Nueva orden» muestra la ficha de alta de servicios desplegada y un botón «Agregar servicio» con texto; el modal manual lleva borde celeste y el automatizado borde verde para distinguirlos de un vistazo.
 
 ## [3.7.3] - 2026-11-20
 
