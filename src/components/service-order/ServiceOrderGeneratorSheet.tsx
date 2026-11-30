@@ -57,12 +57,12 @@ export function ServiceOrderGeneratorSheet({
       <SheetContent side="top" aria-describedby={undefined} className={cn(
         'w-full h-full max-h-screen flex flex-col sm:max-w-full overflow-y-auto border-2',
         isAutomatedMode
-          ? 'border-emerald-500 dark:border-emerald-400'
-          : 'border-sky-400 dark:border-sky-500'
+          ? 'flow-auto border-green-500 dark:border-green-400'
+          : 'border-[hsl(var(--flow))]'
       )}>
         <TooltipProvider>
           <SheetHeader className="space-y-0">
-            <SheetTitle className="text-2xl font-headline text-primary">
+            <SheetTitle className="text-2xl font-headline text-[hsl(var(--flow))]">
               {isAutomatedMode ? 'Generar orden automatizada' : 'Nueva orden de servicio'}
             </SheetTitle>
           </SheetHeader>

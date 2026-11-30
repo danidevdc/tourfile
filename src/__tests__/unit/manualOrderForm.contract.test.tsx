@@ -147,7 +147,7 @@ describe('Contrato del flujo MANUAL (ManualOrderForm)', () => {
     render(<ManualSheetHarness initial={emptyManualOrder} />);
 
     expect(document.querySelector('input[type="file"]')).toBeNull();
-    expect(screen.queryByText('Seleccionar archivo .xlsx')).toBeNull();
+    expect(screen.queryByText('Subir archivo Excel')).toBeNull();
     expect(screen.queryByRole('button', { name: /Buscar file en el Excel/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Generar Servicios/i })).toBeNull();
   });
@@ -160,6 +160,8 @@ describe('Contrato del flujo MANUAL (ManualOrderForm)', () => {
 
     expect(ref.readOnly).toBe(false);
     expect(pax.readOnly).toBe(false);
+    expect(ref.disabled).toBe(false);
+    expect(pax.disabled).toBe(false);
     expect(screen.queryAllByTitle('Editar manualmente')).toHaveLength(0);
 
     const detailsBlock = ref.closest('.flex.flex-col') as HTMLElement;
@@ -202,9 +204,10 @@ describe('Contrato del flujo MANUAL (ManualOrderForm)', () => {
 
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.className).toContain('border-2');
-    expect(dialog.className).toContain('border-sky-400');
-    expect(dialog.className).toContain('dark:border-sky-500');
-    expect(dialog.className).not.toContain('border-emerald-500');
+    expect(dialog.className).toContain('border-[hsl(var(--flow))]');
+    // El acento verde es exclusivo del flujo automatizado.
+    expect(dialog.className).not.toContain('flow-auto');
+    expect(dialog.className).not.toContain('border-green-500');
   });
 
   it('alterna la ficha de alta y expone su estado', () => {

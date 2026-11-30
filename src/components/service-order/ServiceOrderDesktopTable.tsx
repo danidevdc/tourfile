@@ -20,28 +20,28 @@ export function ServiceOrderDesktopTable({
   return (
     <section aria-label="Resumen de servicios en tabla">
       <h3 className="font-semibold mobile-text-base mb-2 px-1">Resumen ({services.length} servicios)</h3>
-      <div className="max-h-96 overflow-y-auto overflow-x-auto rounded-lg border bg-card ring-2 ring-blue-200 dark:ring-blue-500/30 shadow-[0_0_0_4px_rgba(47,111,237,0.10)]">
+      <div className="max-h-96 overflow-y-auto overflow-x-auto rounded-lg border bg-card ring-2 ring-[hsl(var(--flow-ring))] shadow-[0_0_0_4px_hsl(var(--flow)/0.1)]">
           <Table aria-label="Servicios de la orden" className="table-fixed min-w-[1050px]">
-              <TableHeader className="sticky top-0 bg-primary/10 z-10 hover:bg-primary/10">
-                  <TableRow className="border-b-primary/20">
+              <TableHeader className="sticky top-0 bg-[hsl(var(--flow)/0.1)] z-10 hover:bg-[hsl(var(--flow)/0.1)]">
+                  <TableRow className="border-b-[hsl(var(--flow)/0.2)]">
                       {showSelection && (
-                          <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '40px' }}>
+                          <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '40px' }}>
                               <Checkbox
                                   checked={selectedServices.size > 0 && selectedServices.size === services.length}
                                   onCheckedChange={(checked) => onSelectAll(checked === true)}
                               />
                           </TableHead>
                       )}
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Fecha</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '90px' }}>Hora</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Servicio</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '200px' }}>Vuelo</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Guía</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '70px' }}>Bus</TableHead>
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '120px' }}>Chofer</TableHead>
-                      {showTarifa && <TableHead className="text-primary font-bold p-2 border-r border-primary/20" style={{ width: '100px' }}>Tarifa</TableHead>}
-                      <TableHead className="text-primary font-bold p-2 border-r border-primary/20">Observaciones</TableHead>
-                      <TableHead className="text-primary font-bold p-2" style={{ width: '40px' }}></TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '120px' }}>Fecha</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '90px' }}>Hora</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]">Servicio</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '200px' }}>Vuelo</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '120px' }}>Guía</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '70px' }}>Bus</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '120px' }}>Chofer</TableHead>
+                      {showTarifa && <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]" style={{ width: '100px' }}>Tarifa</TableHead>}
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2 border-r border-[hsl(var(--flow)/0.2)]">Observaciones</TableHead>
+                      <TableHead className="text-[hsl(var(--flow))] font-bold p-2" style={{ width: '40px' }}></TableHead>
                   </TableRow>
               </TableHeader>
               <TableBody>
@@ -51,22 +51,22 @@ export function ServiceOrderDesktopTable({
                           const isTransfer = s.servicio?.toUpperCase().includes('TRF') || s.servicio?.toUpperCase().includes('APTO');
 
                           return (
-                              <TableRow key={s.id || i} className="border-b-primary/20">
+                              <TableRow key={s.id || i} className="border-b-[hsl(var(--flow)/0.2)]">
                                   {showSelection && (
-                                      <TableCell className="p-1 border-r border-primary/20 text-center">
+                                      <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)] text-center">
                                           <Checkbox
                                               checked={selectedServices.has(originalIndex)}
                                               onCheckedChange={(checked) => onSelectService(originalIndex, !!checked)}
                                           />
                                       </TableCell>
                                   )}
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Input type="date" aria-label={`Fecha del servicio ${i + 1}`} value={s.fecha ? format(parse(s.fecha, 'dd/MM/yyyy', new Date()), 'yyyy-MM-dd') : ''} onChange={(e) => onChange(originalIndex, 'fecha', e.target.value ? format(parse(e.target.value, 'yyyy-MM-dd', new Date()), 'dd/MM/yyyy') : '')} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Input aria-label={`Hora del servicio ${i + 1}`} value={s.hora} onChange={(e) => onTimeChange(originalIndex, e.target.value)} onBlur={(e) => onTimeBlur(originalIndex, e.target.value)} placeholder="HH:mm" maxLength={5} className="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600" />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Combobox
                                           options={activityOptions}
                                           value={s.servicio || ''}
@@ -76,7 +76,7 @@ export function ServiceOrderDesktopTable({
                                           triggerClassName="bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
                                       />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Combobox
                                           options={flights.map(f => ({ value: f.flightNumber, label: `${f.flightNumber} (${f.time})` }))}
                                           value={s.vuelo || ''}
@@ -86,7 +86,7 @@ export function ServiceOrderDesktopTable({
                                           disabled={!isTransfer}
                                       />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Combobox
                                           options={guideOptions}
                                           value={s.guia || headerGuide || 'NONE'}
@@ -97,7 +97,7 @@ export function ServiceOrderDesktopTable({
                                           triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
                                       />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Combobox
                                           options={busOptions}
                                           value={s.bus || 'NONE'}
@@ -108,7 +108,7 @@ export function ServiceOrderDesktopTable({
                                           triggerClassName="h-8 text-xs bg-card/80 dark:bg-slate-800/90 dark:border-slate-600"
                                       />
                                   </TableCell>
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Combobox
                                           options={driverOptions}
                                           value={s.chofer || 'NONE'}
@@ -120,7 +120,7 @@ export function ServiceOrderDesktopTable({
                                       />
                                   </TableCell>
                                   {showTarifa && (
-                                      <TableCell className="p-1 border-r border-primary/20">
+                                      <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                           <Input
                                               aria-label={`Tarifa del servicio ${i + 1}`}
                                               value={s.tarifa || ''}
@@ -131,7 +131,7 @@ export function ServiceOrderDesktopTable({
                                           />
                                       </TableCell>
                                   )}
-                                  <TableCell className="p-1 border-r border-primary/20">
+                                  <TableCell className="p-1 border-r border-[hsl(var(--flow)/0.2)]">
                                       <Input
                                           aria-label={`Observaciones del servicio ${i + 1}`} value={s.observaciones || ''}
                                           onChange={(e) => onChange(originalIndex, 'observaciones', e.target.value)}

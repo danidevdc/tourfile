@@ -55,7 +55,7 @@ export function ServiceOrderFileField({ draft, lookup }: ServiceOrderFileFieldPr
             lookup?.onFocus();
           }}
           onFocus={lookup?.onFocus}
-          className={cn("rounded-md ring-2 ring-blue-200 dark:ring-blue-500/30 shadow-[0_0_0_3px_rgba(47,111,237,0.10)]", orderData.file && "border-green-500")}
+          className={cn("rounded-md ring-2 ring-[hsl(var(--flow-ring))] shadow-[0_0_0_3px_hsl(var(--flow)/0.1)]", orderData.file && "!border-[hsl(var(--flow))]")}
           autoComplete="off"
         />
         {lookup && (
@@ -63,6 +63,7 @@ export function ServiceOrderFileField({ draft, lookup }: ServiceOrderFileFieldPr
             type="button"
             onClick={lookup.onSearch}
             size="icon"
+            variant="flow"
             className="shrink-0"
             aria-label="Buscar file en el Excel"
             disabled={!lookup.canSearch || lookup.isProcessing}

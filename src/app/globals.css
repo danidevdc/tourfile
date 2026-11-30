@@ -81,6 +81,12 @@ body {
     --input: 190 30% 90%; /* Borde de input un poco más oscuro */
     --field-border: 190 18% 54%; /* 3.1:1 sobre blanco (WCAG 1.4.11) */
     --ring: 187 79% 32%; /* 4.5:1 sobre blanco (WCAG 2.4.11) */
+
+    /* Acento del flujo de la hoja de órdenes. Azul por defecto; el sheet
+       automatizado lo sobreescribe con la familia verde (.flow-auto). */
+    --flow: 204 92% 48%;
+    --flow-solid: 204 92% 48%;
+    --flow-ring: 213 97% 87%;
     
     --chart-1: 204 92% 55%;
     --chart-2: 187 79% 60%;
@@ -129,6 +135,10 @@ body {
     --input: 217 91% 18%; /* Azul oscuro elegante para inputs en dark theme */
     --field-border: 204 35% 45%; /* 3.4:1 sobre el fondo oscuro */
     --ring: 187 79% 65%; /* 10.7:1 sobre el fondo oscuro */
+
+    --flow: 204 92% 55%;
+    --flow-solid: 204 92% 55%;
+    --flow-ring: 217 91% 60%;
     
     --chart-1: 204 92% 60%;
     --chart-2: 187 79% 55%;
@@ -240,4 +250,41 @@ body {
 @keyframes waterFlow2 {
   0% { transform: translateX(0); }
   100% { transform: translateX(200%); }
+}
+
+
+/* ============================================
+   ACENTO DEL FLUJO AUTOMATIZADO
+   Misma familia verde del botón "Generar Orden Automatizada"
+   (green-700 / green-300), aplicada al halo del file, al botón
+   buscar y a la tabla de resumen dentro del sheet.
+   ============================================ */
+.flow-auto {
+  --flow: 142 72% 29%;        /* green-700 */
+  --flow-solid: 142 72% 29%;  /* green-700 */
+  --flow-ring: 141 79% 73%;   /* green-300 */
+}
+
+.dark .flow-auto {
+  --flow: 141 79% 73%;        /* green-300 */
+  --flow-solid: 142 72% 29%;  /* green-700 */
+  --flow-ring: 142 71% 45%;   /* green-600 */
+}
+
+
+/* ============================================
+   ACENTO DE LA EDICIÓN
+   Lila/violeta del botón "Dividida", aplicado al modal de edición:
+   título, borde, halo del File y acción principal.
+   ============================================ */
+.flow-edit {
+  --flow: 271 81% 56%;        /* purple-600 */
+  --flow-solid: 271 81% 56%;  /* purple-600 */
+  --flow-ring: 272 91% 75%;   /* purple-300 */
+}
+
+.dark .flow-edit {
+  --flow: 272 91% 75%;        /* purple-300 */
+  --flow-solid: 271 81% 56%;  /* purple-600 */
+  --flow-ring: 271 81% 56%;   /* purple-600 */
 }

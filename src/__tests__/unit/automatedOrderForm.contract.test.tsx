@@ -130,7 +130,7 @@ describe('Contrato del flujo AUTOMATIZADO (AutomatedOrderForm)', () => {
   it('conserva uploader .xlsx, búsqueda de file y botón Generar Servicios', () => {
     render(<AutomatedSheetHarness />);
 
-    expect(screen.getByText('Seleccionar archivo .xlsx')).toBeTruthy();
+    expect(screen.getByText('Subir archivo Excel')).toBeTruthy();
     expect(document.querySelector('input[type="file"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Buscar file en el Excel/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Generar Servicios/i })).toBeTruthy();
@@ -144,6 +144,9 @@ describe('Contrato del flujo AUTOMATIZADO (AutomatedOrderForm)', () => {
 
     expect(ref.readOnly).toBe(true);
     expect(pax.readOnly).toBe(true);
+    // Bloqueados de verdad (no solo atenuados) hasta que la búsqueda encuentre el file.
+    expect(ref.disabled).toBe(true);
+    expect(pax.disabled).toBe(true);
     expect(screen.getAllByTitle('Editar manualmente')).toHaveLength(2);
   });
 
@@ -175,13 +178,15 @@ describe('Contrato del flujo AUTOMATIZADO (AutomatedOrderForm)', () => {
     expect(addToggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('pinta el modal automatizado con borde verde', () => {
+  it('pinta el modal automatizado con el verde del botón y su acento de flujo', () => {
     render(<AutomatedSheetHarness />);
 
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.className).toContain('border-2');
-    expect(dialog.className).toContain('border-emerald-500');
-    expect(dialog.className).toContain('dark:border-emerald-400');
+    expect(dialog.className).toContain('border-green-500');
+    expect(dialog.className).toContain('dark:border-green-400');
+    // El acento verde (halo del file, botón buscar, tabla) se activa por esta clase.
+    expect(dialog.className).toContain('flow-auto');
     expect(dialog.className).not.toContain('border-sky-400');
   });
 });

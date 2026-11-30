@@ -9,6 +9,30 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [3.7.5] - 2026-11-30
+
+### Órdenes de servicio — barra de acciones
+
+- Los cuatro botones de la barra comparten alto 48px, radio 12px, icono 20px y texto 14px semibold. «Nueva orden» se ubica junto a «Generar Orden Automatizada».
+- Cada botón conserva su color con borde y fondo suave. Nuevas variantes `softSky`, `softGreen`, `softCyan` y `softAmber` en `Button`: evitan que el orden de Tailwind pise el color pedido.
+
+### Órdenes de servicio — hojas de creación y edición
+
+- El acento sigue al flujo con los tokens `--flow`, `.flow-auto` y `.flow-edit`: azul en manual, verde en automatizada y lila en edición.
+- El halo del File, los campos completos, el anillo de foco y el checkbox usan ese acento en lugar del teal global.
+- Los títulos de cada destino usan el color del botón que abre la hoja.
+
+### Órdenes de servicio — flujo automatizado
+
+- Ref, Nº Pax, Hotel e Idioma quedan deshabilitados hasta que la búsqueda encuentre el file, en lugar de solo atenuarse.
+- «Seleccionar archivo .xlsx» pasa a «Subir archivo Excel», con estilo verde suave y subtítulo de formatos.
+- «Generar Servicios» queda alineado con la fila de selectores.
+
+### Órdenes de servicio — tabla y edición
+
+- Tags de estado, guía y chofer igualados al tamaño del tag de idioma (11px, bold, px-2, leading-tight). Los estados conservan su relleno sólido y sus colores.
+- El modal de edición toma acento lila y el título muestra solo el código del file: «Editando Orden: <file>».
+
 ### Permisos de módulos
 
 - Nuevo módulo `control-vuelos` en «Asignar Módulos por Usuario». Se mantiene la compatibilidad con los permisos existentes `ordenes` y `vuelos` para no quitar acceso a usuarios actuales.

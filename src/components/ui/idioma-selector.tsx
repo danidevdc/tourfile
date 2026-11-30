@@ -116,7 +116,7 @@ export function IdiomaSelector({
         className={cn('justify-between', className)}
         triggerClassName={cn(
           value && tone === 'warning' && 'border-amber-500 bg-amber-50 font-medium dark:bg-amber-950/20 dark:border-amber-600',
-          value && tone === 'valid' && 'border-green-500 bg-green-50 font-medium dark:bg-emerald-950/20 dark:border-emerald-600',
+          value && tone === 'valid' && '!border-[hsl(var(--flow))] bg-[hsl(var(--flow)/0.08)] font-medium',
           triggerClassName
         )}
         disabled={disabled}
