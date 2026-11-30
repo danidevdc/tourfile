@@ -228,7 +228,7 @@ export default function DeletedOrdersPage() {
                             <TableCell className="border-r border-border/40">
                               <div className="flex flex-wrap gap-1">
                                 {Array.from(allResponsibles).map((resp, idx) => (
-                                  <Badge key={idx} variant="secondary" className="text-xs">
+                                  <Badge key={idx} variant="secondary">
                                     {shortPerson(resp)}
                                   </Badge>
                                 ))}

@@ -48,8 +48,19 @@ export function AutomatedOrderImportPanel({
         </div>
       ) : (
         <div>
-          <Button type="button" variant="outline" onClick={onSelectFile} className="w-fit justify-start">
-            <Upload className="mr-2 h-4 w-4" />Seleccionar archivo .xlsx
+          <Button
+            type="button"
+            variant="softGreen"
+            onClick={onSelectFile}
+            className="h-auto w-fit justify-start gap-3 rounded-xl px-4 py-2 text-left shadow-sm"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-green-100 dark:bg-green-500/20">
+              <Upload className="h-4 w-4" />
+            </span>
+            <span className="flex flex-col items-start leading-tight">
+              <span className="text-sm font-semibold">Subir archivo Excel</span>
+              <span className="text-[11px] font-normal opacity-80">.xlsx o .xls</span>
+            </span>
           </Button>
         </div>
       )}
@@ -68,6 +79,11 @@ export function AutomatedGenerateServicesButton({ pending, onGenerate }: Automat
 
   return (
     <>
+      {!isReady && (
+        <p className="text-[11px] leading-tight text-muted-foreground" role="status">
+          Pendiente: {pending.join(', ')}.
+        </p>
+      )}
       <Button
         onClick={onGenerate}
         disabled={!isReady}
@@ -78,7 +94,6 @@ export function AutomatedGenerateServicesButton({ pending, onGenerate }: Automat
           Generar Servicios
         </span>
       </Button>
-      {!isReady && <p className="text-xs text-muted-foreground" role="status">Pendiente: {pending.join(', ')}.</p>}
     </>
   );
 }

@@ -186,7 +186,7 @@ export default function EditServiceOrderLogicPage() {
       </div>
       <Card className="w-full max-w-4xl shadow-lg">
         <CardHeader>
-          <CardTitle className="text-3xl font-headline text-center text-primary">Editor de Lógica de Órdenes de Servicio</CardTitle>
+          <CardTitle className="text-3xl font-headline text-center text-amber-700 dark:text-amber-300">Editor de Lógica de Órdenes de Servicio</CardTitle>
           <CardDescription className="text-center">
             Define las reglas para la generación automatizada de órdenes de servicio.
           </CardDescription>
