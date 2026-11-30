@@ -154,7 +154,7 @@ export function ServiceOrderMobileCard({
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {displayedGuides.map(g => (
-                      <Badge key={g} variant="secondary" className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-xs font-normal">
+                      <Badge key={g} variant="secondary" className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200">
                         {shortPerson(g)}
                       </Badge>
                     ))}
@@ -170,7 +170,7 @@ export function ServiceOrderMobileCard({
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {displayedDrivers.map(d => (
-                      <Badge key={d} variant="secondary" className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 text-xs font-normal">
+                      <Badge key={d} variant="secondary" className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200">
                         {shortPerson(d)}
                       </Badge>
                     ))}

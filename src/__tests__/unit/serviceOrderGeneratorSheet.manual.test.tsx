@@ -139,7 +139,7 @@ describe('ServiceOrderGeneratorSheet en modo manual', () => {
   it('oculta el cargador de Excel y deja Ref y Pax editables sin archivo', () => {
     render(<ManualSheetHarness />);
 
-    expect(screen.queryByText('Seleccionar archivo .xlsx')).toBeNull();
+    expect(screen.queryByText('Subir archivo Excel')).toBeNull();
     expect(document.querySelector('input[type="file"]')).toBeNull();
     expect(screen.queryByRole('button', { name: /Generar Servicios/i })).toBeNull();
 
@@ -206,7 +206,7 @@ describe('ServiceOrderGeneratorSheet en modo manual', () => {
   it('mantiene el cargador de Excel y el bloqueo de Ref/Pax en el modo automatizado', () => {
     render(<ManualSheetHarness automated />);
 
-    expect(screen.getByText('Seleccionar archivo .xlsx')).toBeTruthy();
+    expect(screen.getByText('Subir archivo Excel')).toBeTruthy();
     expect((screen.getByLabelText('Ref (Grupo):') as HTMLInputElement).readOnly).toBe(true);
     expect((screen.getByLabelText('Nº Pax:') as HTMLInputElement).readOnly).toBe(true);
   });

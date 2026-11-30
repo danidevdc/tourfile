@@ -724,7 +724,7 @@ export default function ServiceOrderListPage() {
     let baseBadge: React.ReactNode;
 
     switch (status) {
-      case 'eliminado': baseBadge = <Badge variant="destructive" className="flex items-center gap-1"><ShieldAlert className="h-3 w-3" />Eliminado</Badge>; break;
+      case 'eliminado': baseBadge = <Badge variant="destructive"><ShieldAlert className="h-3 w-3" />Eliminado</Badge>; break;
       case 'cancelado': baseBadge = <Badge variant="destructive" className="bg-yellow-600 hover:bg-yellow-700">Cancelado</Badge>; break;
       case 'enviado': baseBadge = <Badge variant="default" className="bg-lime-600 hover:bg-lime-700">Enviado</Badge>; break;
       case 'impreso': baseBadge = <Badge variant="default" className="bg-red-500 hover:bg-red-600">PDF</Badge>; break;
@@ -737,10 +737,10 @@ export default function ServiceOrderListPage() {
       const isSplitDuplicated = order.data?.isSplitDuplicated === true;
       const isSplitSeparated = order.data?.isSplitSeparated === true;
       const splitBadge = isSplitDuplicated
-        ? <Badge className="bg-amber-500 hover:bg-amber-600"><Copy className="h-3 w-3 mr-1" />Duplicada</Badge>
+        ? <Badge className="bg-amber-500 hover:bg-amber-600"><Copy className="h-3 w-3" />Duplicada</Badge>
         : isSplitSeparated
-          ? <Badge className="bg-yellow-600 hover:bg-yellow-700"><Split className="h-3 w-3 mr-1" />Separada</Badge>
-          : <Badge className="bg-purple-600 hover:bg-purple-700"><Split className="h-3 w-3 mr-1" />Dividida</Badge>;
+          ? <Badge className="bg-yellow-600 hover:bg-yellow-700"><Split className="h-3 w-3" />Separada</Badge>
+          : <Badge className="bg-purple-600 hover:bg-purple-700"><Split className="h-3 w-3" />Dividida</Badge>;
       return <div className="flex items-center gap-1">{baseBadge}{splitBadge}</div>;
     }
     return baseBadge;
@@ -835,33 +835,17 @@ export default function ServiceOrderListPage() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    onClick={handleNewOrderClick}
-                    size="sm"
-                    variant="outline"
-                    aria-label="Nueva Orden de Servicio"
-                    className="h-12 sm:h-14 rounded-xl border-sky-300 bg-white text-sky-700 shadow-sm touch-target shrink-0 gap-2 px-3 hover:scale-100 hover:shadow-sm focus-visible:scale-100 focus-visible:shadow-sm hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800 dark:border-sky-700 dark:bg-slate-950 dark:text-sky-300 dark:hover:bg-sky-950/40 dark:hover:text-sky-200"
-                  >
-                    <FilePlus className="h-5 w-5" />
-                    <span>Nueva orden</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent><p>Nueva Orden de Servicio</p></TooltipContent>
-              </Tooltip>
-
               {hasModule('aportar-datos') && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link href="/admin/contribute" passHref>
                       <Button
                         size="icon"
-                        variant="outline"
+                        variant="softCyan"
                         aria-label="Aportar Datos"
-                        className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-transparent hover:text-blue-700 dark:hover:text-blue-300 hover:border-blue-600/50 shadow-md touch-target shrink-0"
+                        className="h-12 w-12 rounded-xl shadow-sm touch-target shrink-0"
                       >
-                        <Database className="h-6 w-6 sm:h-7 sm:w-7" />
+                        <Database className="h-5 w-5" />
                       </Button>
                     </Link>
                   </TooltipTrigger>
@@ -875,11 +859,11 @@ export default function ServiceOrderListPage() {
                     <Link href="/admin/edit-service-order-logic" passHref>
                       <Button
                         size="icon"
-                        variant="outline"
+                        variant="softAmber"
                         aria-label="Editar Lógica"
-                        className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-transparent hover:text-amber-700 dark:hover:text-amber-300 hover:border-amber-600/50 shadow-md touch-target shrink-0"
+                        className="h-12 w-12 rounded-xl shadow-sm touch-target shrink-0"
                       >
-                        <ClipboardEdit className="h-6 w-6 sm:h-7 sm:w-7" />
+                        <ClipboardEdit className="h-5 w-5" />
                       </Button>
                     </Link>
                   </TooltipTrigger>
@@ -887,11 +871,28 @@ export default function ServiceOrderListPage() {
                 </Tooltip>
               )}
 
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    onClick={handleNewOrderClick}
+                    size="sm"
+                    variant="softSky"
+                    aria-label="Nueva Orden de Servicio"
+                    className="h-12 rounded-xl shadow-sm touch-target shrink-0 gap-2 px-4 font-semibold"
+                  >
+                    <FilePlus className="h-5 w-5" />
+                    <span>Nueva orden</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent><p>Nueva Orden de Servicio</p></TooltipContent>
+              </Tooltip>
+
               <Button
                 onClick={handleAutomatedOrderClick}
-                className="h-12 sm:h-14 rounded-xl bg-green-600 hover:bg-green-700 text-white shadow-md touch-target text-sm sm:text-base shrink-0"
+                variant="softGreen"
+                className="h-12 rounded-xl shadow-sm touch-target gap-2 text-sm font-semibold shrink-0 px-4"
               >
-                <Bot className="mr-2 h-5 w-5" />
+                <Bot className="h-5 w-5" />
                 <span className="hidden sm:inline">Generar Orden Automatizada</span>
                 <span className="sm:hidden">Orden Automatizada</span>
               </Button>
@@ -1084,8 +1085,8 @@ export default function ServiceOrderListPage() {
                           </TableCell>
                           <TableCell className="border-r border-border/40">
                             <div className="flex items-center gap-1 flex-wrap">
-                              {displayedGuides.map(g => <Badge key={g} className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} className="mr-1" />{shortPerson(g)}</Badge>)}
-                              {displayedDrivers.map(d => <Badge key={d} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} className="mr-1" />{shortPerson(d)}</Badge>)}
+                              {displayedGuides.map(g => <Badge key={g} className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} />{shortPerson(g)}</Badge>)}
+                              {displayedDrivers.map(d => <Badge key={d} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} />{shortPerson(d)}</Badge>)}
                             </div>
                           </TableCell>
                           <TableCell className="border-r border-border/40"><IdiomaBadge value={parent.data.idioma} /></TableCell>
@@ -1113,9 +1114,9 @@ export default function ServiceOrderListPage() {
                               </TableCell>
                               <TableCell className="border-r border-border/40">
                                 <div className="flex items-center gap-1 flex-wrap">
-                                  {isGuidePerspective && child.data.guia && <Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} className="mr-1" />{shortPerson(child.data.guia)}</Badge>}
+                                  {isGuidePerspective && child.data.guia && <Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50"><User size={12} />{shortPerson(child.data.guia)}</Badge>}
                                   {isDriverPerspective && Array.from(new Set(child.data.services?.map(s => s.chofer).filter(Boolean))).map(c =>
-                                    <Badge key={c} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} className="mr-1" />{shortPerson(c as string)}</Badge>
+                                    <Badge key={c} className="bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/50"><Car size={12} />{shortPerson(c as string)}</Badge>
                                   )}
                                 </div>
                               </TableCell>

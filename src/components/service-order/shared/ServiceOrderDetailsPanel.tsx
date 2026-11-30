@@ -58,7 +58,7 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant={isAdicionalesOpen ? "secondary" : "outline"}
+              variant={isAdicionalesOpen ? "flowSoft" : "outline"}
               size={isAutomatedMode ? "icon" : "default"}
               aria-expanded={isAdicionalesOpen}
               aria-label={isAutomatedMode ? 'Guías / Choferes adicionales' : undefined}
@@ -74,7 +74,7 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant={isAddServiceOpen ? "secondary" : "outline"}
+              variant={isAddServiceOpen ? "flowSoft" : "outline"}
               size={isAutomatedMode ? "icon" : "default"}
               aria-expanded={isAddServiceOpen}
               aria-label={isAutomatedMode ? 'Añadir servicio adicional' : undefined}
@@ -173,7 +173,7 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
               onSelect={handleActivitySelect}
               placeholder="Buscar actividad..."
               className="mt-1 bg-card dark:bg-slate-800/80 dark:border-slate-600"
-              triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", newService.servicio && "border-green-500 font-medium")}
+              triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", newService.servicio && "!border-[hsl(var(--flow))] font-medium")}
             />
           </div>
           <div>
@@ -185,7 +185,7 @@ export function ServiceOrderDetailsPanel({ draft, isAutomatedMode }: ServiceOrde
               onSelect={handleFlightSelect}
               placeholder="Seleccionar vuelo..."
               className="mt-1 bg-card dark:bg-slate-800/80 dark:border-slate-600"
-              triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", newService.vuelo && "border-green-500 font-medium")}
+              triggerClassName={cn("dark:bg-slate-800/80 dark:border-slate-600", newService.vuelo && "!border-[hsl(var(--flow))] font-medium")}
               disabled={!(newService.servicio?.toUpperCase().includes('TRF') || newService.servicio?.toUpperCase().includes('APTO'))}
             />
           </div>

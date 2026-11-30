@@ -351,9 +351,11 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-[95vw] sm:max-w-[90vw] md:max-w-[1300px] w-full p-0 overflow-hidden flex flex-col max-h-[95vh]">
+      <DialogContent className="flow-edit max-w-[95vw] sm:max-w-[90vw] md:max-w-[1300px] w-full p-0 overflow-hidden flex flex-col max-h-[95vh] border-purple-300 dark:border-purple-500/40">
         <DialogHeader className="mobile-padding border-b">
-          <DialogTitle className="mobile-text-lg">Editando Orden: {order.orderName.replace(/_/g, ' ')}</DialogTitle>
+          <DialogTitle className="mobile-text-lg text-[hsl(var(--flow))]">
+            Editando Orden: {editableOrderData.file || order.orderName.replace(/_/g, ' ')}
+          </DialogTitle>
           <DialogDescription>
             Modifica los detalles y servicios de esta orden de servicio
           </DialogDescription>
@@ -365,7 +367,7 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
             <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-[175px_minmax(0,1fr)] lg:items-end">
               <div className="min-w-0 min-[480px]:col-span-2 lg:col-span-1">
                 <Label htmlFor="file-edit">File</Label>
-                <Input id="file-edit" value={editableOrderData.file} onChange={(e) => handleDataChange('file', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background", isChildOrder && "cursor-default opacity-70")} />
+                <Input id="file-edit" value={editableOrderData.file} onChange={(e) => handleDataChange('file', e.target.value)} readOnly={isChildOrder} tabIndex={isChildOrder ? -1 : undefined} onMouseDown={e => { if (isChildOrder) e.preventDefault(); }} className={cn("h-9 mt-1 bg-background ring-2 ring-[hsl(var(--flow-ring))] shadow-[0_0_0_3px_hsl(var(--flow)/0.1)]", isChildOrder && "cursor-default opacity-70")} />
               </div>
               <div className="flex min-w-0 flex-col gap-3 min-[480px]:col-span-2 lg:col-span-1 lg:grid lg:grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1.2fr)_190px]">
                 <div className="grid grid-cols-[minmax(0,1fr)_90px] gap-3 lg:contents">
@@ -420,7 +422,7 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
               <div className="flex-1 min-w-[200px]"><Label className="text-xs font-semibold">Actividad</Label><Combobox options={activityOptions} value={newService.servicio} onSelect={handleActivitySelect} placeholder="Buscar actividad..." className="mt-1 h-8 text-xs" triggerClassName="bg-background" /></div>
               <div className="flex-1 min-w-[180px]"><Label className="text-xs font-semibold">Vuelo</Label><Combobox options={filteredFlightOptions} value={newService.vuelo || ''} onSelect={handleFlightSelect} placeholder="Seleccionar vuelo..." className="mt-1 h-8 text-xs" triggerClassName="bg-background" disabled={!(newService.servicio?.toUpperCase().includes('TRF') || newService.servicio?.toUpperCase().includes('APTO'))} /></div>
               <div style={{ width: '90px' }}><Label className="text-xs font-semibold">Hora</Label><Input value={newService.hora} onChange={handleNewServiceTimeChange} onBlur={(e) => handleTimeBlur(-1, e.target.value)} placeholder="HH:mm" maxLength={5} className="mt-1 h-8 text-xs bg-background" /></div>
-              <div><Button onClick={addNewServiceRow} variant="outline" size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-8" disabled={isAddServiceDisabled}><PlusCircle className="mr-2 h-4 w-4" />Añadir</Button></div>
+              <div><Button onClick={addNewServiceRow} variant="flow" size="sm" className="h-8" disabled={isAddServiceDisabled}><PlusCircle className="mr-2 h-4 w-4" />Añadir</Button></div>
             </div>
           </div>
 
@@ -537,7 +539,7 @@ export function ServiceOrderEditModal({ order, guides, activities, drivers, flig
             </TooltipProvider>
           )}
           <Button variant="outline" onClick={onClose} disabled={isSaving} className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive">Cerrar</Button>
-          <Button onClick={handleSaveClick} disabled={isSaving}>
+          <Button variant="flow" onClick={handleSaveClick} disabled={isSaving}>
             {isSaving ? (
               <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>
             ) : (

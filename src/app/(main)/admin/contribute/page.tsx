@@ -468,7 +468,7 @@ export default function ContributeDataPage() {
       </div>
       <Card className="w-full max-w-5xl shadow-lg">
         <CardHeader>
-          <CardTitle className="text-3xl font-headline text-center text-primary">Aportar Datos</CardTitle>
+          <CardTitle className="text-3xl font-headline text-center text-cyan-700 dark:text-cyan-300">Aportar Datos</CardTitle>
           <CardDescription className="text-center">
             Añade nuevos registros a la base de datos maestra. Tu contribución ayuda a todos.
           </CardDescription>
