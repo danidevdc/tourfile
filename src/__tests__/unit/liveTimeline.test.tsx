@@ -188,13 +188,12 @@ describe('LiveTimeline', () => {
       expect(screen.getByTestId('timeline-center-day').textContent).not.toBe(centerBefore);
     });
 
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
-    fireEvent.click(screen.getByTitle('Día anterior'));
+    // Al cruzar un mes la línea de tiempo entra en "Cargando órdenes…" y el
+    // control desaparece un instante. findByTitle espera a que vuelva, así el
+    // test no depende de si hoy es el último día del mes.
+    for (let i = 0; i < 7; i += 1) {
+      fireEvent.click(await screen.findByTitle('Día anterior'));
+    }
 
     await waitFor(() => expect(screen.queryByTestId('now-marker')).toBeNull());
   });
