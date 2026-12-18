@@ -133,22 +133,22 @@ Documento operativo para humanos y agentes de IA. Antes de cambiar un componente
 
 **Servicios / lib**
 
-- `src/lib/report-generator.ts` — `generateExpenseDetails`, reglas de gastos, armado del reporte.
+- `src/lib/report-generator.ts` — `generateExpenseDetails`, `resolveProgramSheetName`, reglas de gastos, armado del reporte.
 - `src/lib/reportService.ts` — persistencia y consultas de reportes generados.
 - `src/lib/ruleService.ts` — reglas de gastos (`expenseRules`).
 - `src/lib/excel-utils.ts` — lectura/escritura de Excel.
 
 **Firestore**
 
-- `generatedReports` (registro de reportes generados).
+- `generatedReports` (registro de reportes descargados; incluye `fileNumber`, metadatos, `expenseItems`, `totalAmount` y `startDate` en documentos nuevos).
 - `expenseRules` (reglas de caja chica).
 - `userProfiles.generatedReportsCount` (contador por usuario).
 
 **Invariantes**
 
-- El insumo es un archivo `.xlsx`; el flujo **sí** depende de Excel.
+- El insumo es un archivo `.xlsx`; el flujo **sí** depende de Excel. La hoja se resuelve con `resolveProgramSheetName` (`Hoja1`/`Sheet1` o, si no, la primera hoja).
 - Las reglas de gasto se leen de `expenseRules`; no duplicar reglas en la UI.
-- Cada reporte generado se registra en `generatedReports` y suma al contador del usuario.
+- Cada reporte descargado se registra en `generatedReports` con su detalle y monto (`expenseItems`, `totalAmount`, `startDate`) y suma al contador del usuario. Los documentos históricos sin esos campos se toleran.
 - La lógica de caja chica es independiente del motor de órdenes de servicio.
 
 **Tests**

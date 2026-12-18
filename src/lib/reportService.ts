@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { toZonedTime } from 'date-fns-tz';
+import type { ExpenseItem, GeneratedReportInfo } from '@/lib/report-generator';
 
 export interface ReportInfo {
   id: string; // Firestore document ID
@@ -22,6 +23,27 @@ export interface ReportInfo {
   paxCount: string;
   generationDate: Timestamp;
   generatedBy: string; // User's email or UID
+  expenseItems?: ExpenseItem[];
+  totalAmount?: number;
+  startDate?: string;
+}
+
+export function buildReportPersistenceData(
+  report: GeneratedReportInfo,
+  generatedBy: string
+): Omit<ReportInfo, 'id' | 'generationDate'> {
+  return {
+    fileNumber: report.fileNumber,
+    guideName: report.guideName,
+    groupName: report.groupName,
+    paxCount: report.paxCount,
+    generatedBy,
+    expenseItems: report.expenseItems.map(({ vobOps, ...item }) => (
+      vobOps === undefined ? item : { ...item, vobOps }
+    )),
+    totalAmount: report.expenseItems.reduce((sum, item) => sum + item.total, 0),
+    startDate: report.startDate,
+  };
 }
 
 export async function saveReportInfoToFirestore(reportData: Omit<ReportInfo, 'id' | 'generationDate'>): Promise<void> {
