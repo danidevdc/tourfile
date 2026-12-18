@@ -3,7 +3,7 @@ vi.mock('firebase/firestore', async () => await import('../test-utils/firestore-
 vi.mock('@/lib/firebase', () => ({ db: {} }));
 
 import { resetMockFirestore, setCollectionDocs } from '../test-utils/firestore-mock';
-import { saveReportInfoToFirestore, saveBulkReportsToFirestore, getAllReportsFromFirestore, getRecentReportsFromFirestore, getAugustReports } from '@/lib/reportService';
+import { saveReportInfoToFirestore, saveBulkReportsToFirestore, getAllReportsFromFirestore, getRecentReportsFromFirestore, getAugustReports, buildReportPersistenceData } from '@/lib/reportService';
 
 describe('reportService', () => {
   beforeEach(() => resetMockFirestore());
@@ -14,6 +14,65 @@ describe('reportService', () => {
     const reports = await getAllReportsFromFirestore();
     expect(reports.length).toBeGreaterThanOrEqual(1);
     expect(reports[0].fileNumber).toBe('123');
+  });
+
+  it('buildReportPersistenceData includes expenseItems, summed totalAmount and startDate', () => {
+    const data = buildReportPersistenceData({
+      id: 'r1',
+      fileNumber: 'CTFI111685',
+      guideName: 'INT',
+      originalProgramFileName: '11 NOVIEMBRE 2026.xlsx',
+      groupName: 'GUERINI LUCA MR x2 Ref. 2177864',
+      paxCount: '2',
+      generationDate: new Date(),
+      occurrenceCount: 1,
+      isDuplicateInstance: false,
+      startDate: '13/11/26',
+      expenseItems: [
+        { date: '13/11/26', quantity: '1', detail: 'TAXI', unitPrice: 30, total: 30 },
+        { date: '15/11/26', quantity: '2', detail: 'TIWANAKU', unitPrice: 100, total: 200 },
+      ],
+    }, 'user@example.com');
+
+    expect(data).toMatchObject({
+      fileNumber: 'CTFI111685',
+      guideName: 'INT',
+      generatedBy: 'user@example.com',
+      totalAmount: 230,
+      startDate: '13/11/26',
+    });
+    expect(data.expenseItems).toHaveLength(2);
+  });
+
+  it('buildReportPersistenceData stores empty detail with totalAmount 0', () => {
+    const data = buildReportPersistenceData({
+      id: 'r2', fileNumber: 'CTFI110498', guideName: 'INT', originalProgramFileName: 'x.xlsx',
+      groupName: 'GRUPO', paxCount: '16', generationDate: new Date(), occurrenceCount: 1,
+      isDuplicateInstance: false, startDate: '01/11/26', expenseItems: [],
+    }, 'u1');
+    expect(data.expenseItems).toEqual([]);
+    expect(data.totalAmount).toBe(0);
+  });
+
+  it('saveReportInfoToFirestore persists expense detail and legacy docs remain readable', async () => {
+    setCollectionDocs('generatedReports', [
+      { id: 'legacy', data: { fileNumber: 'OLD', guideName: 'TATIANA', groupName: 'G', paxCount: '1', generatedBy: 'u', generationDate: new Date() } },
+    ]);
+    const report = buildReportPersistenceData({
+      id: 'r3', fileNumber: 'CTFI111685', guideName: 'INT', originalProgramFileName: 'x.xlsx',
+      groupName: 'G', paxCount: '2', generationDate: new Date(), occurrenceCount: 1,
+      isDuplicateInstance: false, startDate: '13/11/26',
+      expenseItems: [{ date: '13/11/26', quantity: '1', detail: 'TAXI', unitPrice: 30, total: 30 }],
+    }, 'u1');
+    await saveReportInfoToFirestore(report);
+    const reports = await getAllReportsFromFirestore();
+    const saved = reports.find(r => r.fileNumber === 'CTFI111685');
+    expect(saved?.expenseItems?.[0].detail).toBe('TAXI');
+    expect(saved?.totalAmount).toBe(30);
+    expect(saved?.startDate).toBe('13/11/26');
+    const legacy = reports.find(r => r.fileNumber === 'OLD');
+    expect(legacy?.expenseItems).toBeUndefined();
+    expect(legacy?.totalAmount).toBeUndefined();
   });
 
   it('saveBulkReportsToFirestore stores multiple reports', async () => {

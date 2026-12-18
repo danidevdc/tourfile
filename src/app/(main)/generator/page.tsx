@@ -46,7 +46,7 @@ import {
   type FileDataProps,
   type FileSearchStatus
 } from "@/lib/report-generator";
-import { saveReportInfoToFirestore, saveBulkReportsToFirestore } from "@/lib/reportService";
+import { buildReportPersistenceData, saveReportInfoToFirestore, saveBulkReportsToFirestore } from "@/lib/reportService";
 import { checkDatabaseConnection } from "@/lib/dbConnectionCheck";
 
 
@@ -553,13 +553,9 @@ export default function GeneratorPage() {
 
       if (currentUser?.uid) {
         await incrementUserReportCountBy(currentUser.uid, 1);
-        await saveReportInfoToFirestore({
-          fileNumber: report.fileNumber,
-          guideName: report.guideName,
-          groupName: report.groupName,
-          paxCount: report.paxCount,
-          generatedBy: currentUser.email || currentUser.uid,
-        });
+        await saveReportInfoToFirestore(
+          buildReportPersistenceData(report, currentUser.email || currentUser.uid)
+        );
       }
 
     } catch (error) {
@@ -604,13 +600,9 @@ export default function GeneratorPage() {
 
         // Optimización: Acumular info del reporte para guardar en batch después
         if (currentUser?.uid) {
-          successfulReportInfos.push({
-            fileNumber: report.fileNumber,
-            guideName: report.guideName,
-            groupName: report.groupName,
-            paxCount: report.paxCount,
-            generatedBy: currentUser.email || currentUser.uid,
-          });
+          successfulReportInfos.push(
+            buildReportPersistenceData(report, currentUser.email || currentUser.uid)
+          );
         }
 
         const blob = await response.blob();

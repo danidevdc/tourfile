@@ -9,6 +9,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cajas Chicas — archivo y estadísticas
+
+- El generador acepta archivos de programa cuya hoja no se llame exactamente `Hoja1` (por ejemplo `Sheet1`, `Hoja 1` o una hoja renombrada): usa `Hoja1`/`Sheet1` si existe y, si no, la primera hoja del libro. Antes se rechazaba el archivo con error y se limpiaba el campo.
+- Al descargar un reporte (individual o ZIP), `generatedReports` guarda además `expenseItems` (detalle completo), `totalAmount` (monto total en Bs.) y `startDate` (inicio del tour), asociados al `fileNumber`. Los documentos históricos sin esos campos siguen siendo compatibles.
+
 ## [3.7.5] - 2026-11-30
 
 ### Órdenes de servicio — barra de acciones
