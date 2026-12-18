@@ -38,7 +38,9 @@ export function buildReportPersistenceData(
     groupName: report.groupName,
     paxCount: report.paxCount,
     generatedBy,
-    expenseItems: report.expenseItems,
+    expenseItems: report.expenseItems.map(({ vobOps, ...item }) => (
+      vobOps === undefined ? item : { ...item, vobOps }
+    )),
     totalAmount: report.expenseItems.reduce((sum, item) => sum + item.total, 0),
     startDate: report.startDate,
   };

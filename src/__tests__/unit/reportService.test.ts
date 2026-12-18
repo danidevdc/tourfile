@@ -54,6 +54,30 @@ describe('reportService', () => {
     expect(data.totalAmount).toBe(0);
   });
 
+  it('buildReportPersistenceData omits undefined vobOps from persisted items', () => {
+    const data = buildReportPersistenceData({
+      id: 'r4', fileNumber: 'CTFI1', guideName: 'INT', originalProgramFileName: 'x.xlsx',
+      groupName: 'G', paxCount: '2', generationDate: new Date(), occurrenceCount: 1,
+      isDuplicateInstance: false, startDate: '13/11/26',
+      expenseItems: [
+        { date: '13/11/26', quantity: '1', detail: 'TAXI', unitPrice: 30, total: 30, vobOps: undefined },
+        { date: '13/11/26', quantity: '1', detail: 'BUS', unitPrice: 60, total: 60, vobOps: 'OPS' },
+      ],
+    }, 'u1');
+
+    expect(Object.prototype.hasOwnProperty.call(data.expenseItems?.[0], 'vobOps')).toBe(false);
+    expect(data.expenseItems?.[1].vobOps).toBe('OPS');
+    const walk = (value: unknown): boolean => {
+      if (value === undefined) return true;
+      if (Array.isArray(value)) return value.some(walk);
+      if (value && typeof value === 'object') {
+        return Object.values(value as Record<string, unknown>).some(walk);
+      }
+      return false;
+    };
+    expect(walk(data)).toBe(false);
+  });
+
   it('saveReportInfoToFirestore persists expense detail and legacy docs remain readable', async () => {
     setCollectionDocs('generatedReports', [
       { id: 'legacy', data: { fileNumber: 'OLD', guideName: 'TATIANA', groupName: 'G', paxCount: '1', generatedBy: 'u', generationDate: new Date() } },
