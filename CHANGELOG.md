@@ -9,6 +9,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [3.7.6] - 2026-12-18
+
 ### Cajas Chicas — archivo y estadísticas
 
 - El generador acepta archivos de programa cuya hoja no se llame exactamente `Hoja1` (por ejemplo `Sheet1`, `Hoja 1` o una hoja renombrada): usa `Hoja1`/`Sheet1` si existe y, si no, la primera hoja del libro. Antes se rechazaba el archivo con error y se limpiaba el campo.
