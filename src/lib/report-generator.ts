@@ -53,6 +53,30 @@ export function parsePaxCount(paxString: string): number {
 }
 
 
+/**
+ * Elige la hoja de datos del archivo de programa mensual.
+ * Prefiere "Hoja1"/"Sheet1" (sin distinguir mayúsculas ni espacios) y, si el
+ * libro no tiene esa hoja, usa la primera para no rechazar archivos renombrados.
+ */
+export function resolveProgramSheetName(sheetNames: string[]): string | null {
+  if (sheetNames.length === 0) return null;
+
+  const preferred = ['hoja1', 'sheet1'];
+  const normalized = sheetNames.map(name => name.trim().toLowerCase());
+  for (const candidate of preferred) {
+    const index = normalized.indexOf(candidate);
+    if (index !== -1) return sheetNames[index];
+  }
+
+  const compact = sheetNames.map(name => name.replace(/\s+/g, '').toLowerCase());
+  for (const candidate of preferred) {
+    const index = compact.indexOf(candidate);
+    if (index !== -1) return sheetNames[index];
+  }
+
+  return sheetNames[0];
+}
+
 export function resolveQuantity(quantityStr: string, paxNumber: number): number {
   if (paxNumber === 0 && quantityStr.toUpperCase().includes("$G$3")) return 0;
   if (isNumericString(quantityStr)) {

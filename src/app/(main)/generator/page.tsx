@@ -41,6 +41,7 @@ import {
 import { ResultsDialogContent } from "@/components/report/ResultsDialogContent";
 import {
   generateExpenseDetails,
+  resolveProgramSheetName,
   type GeneratedReportInfo,
   type FileDataProps,
   type FileSearchStatus
@@ -147,7 +148,12 @@ export default function GeneratorPage() {
             if (!arrayBuffer) throw new Error("Error al leer el archivo.");
             const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
 
-            const sheetName = "Hoja1";
+            const sheetName = resolveProgramSheetName(workbook.SheetNames);
+
+            if (!sheetName) {
+              throw new Error("El archivo no contiene hojas de cálculo.");
+            }
+
             const worksheet = workbook.Sheets[sheetName];
 
             if (!worksheet) {
@@ -166,7 +172,7 @@ export default function GeneratorPage() {
             console.error("Error al procesar el archivo Excel:", error);
             toast({
               title: "Error de Procesamiento",
-              description: error.message || "No se pudo procesar el archivo Excel. Asegúrate de que sea un formato válido y contenga la 'Hoja1'.",
+              description: error.message || "No se pudo procesar el archivo Excel. Asegúrate de que sea un formato válido (.xlsx o .xls).",
               variant: "destructive",
             });
             handleClearFile();

@@ -4,7 +4,7 @@ vi.mock('@/lib/ruleService', () => ({
   getExpenseRulesFromFirestore: vi.fn(),
 }));
 
-import { parsePaxCount, resolveQuantity, generateExpenseDetails } from '@/lib/report-generator';
+import { parsePaxCount, resolveQuantity, resolveProgramSheetName, generateExpenseDetails } from '@/lib/report-generator';
 import * as ruleService from '@/lib/ruleService';
 
 describe('report-generator utilities', () => {
@@ -26,6 +26,16 @@ describe('report-generator utilities', () => {
     expect(resolveQuantity('=2+3', 0)).toBe(5);
     expect(resolveQuantity('=GARBAGE', 10)).toBe(1);
     expect(resolveQuantity('=$G$3', 0)).toBe(0);
+  });
+
+  it('resolveProgramSheetName prefers Hoja1/Sheet1 and falls back to the first sheet', () => {
+    expect(resolveProgramSheetName(['Hoja1', 'Resumen'])).toBe('Hoja1');
+    expect(resolveProgramSheetName(['Resumen', 'HOJA1'])).toBe('HOJA1');
+    expect(resolveProgramSheetName(['Hoja 1'])).toBe('Hoja 1');
+    expect(resolveProgramSheetName(['Datos', 'Sheet1'])).toBe('Sheet1');
+    expect(resolveProgramSheetName(['Programa'])).toBe('Programa');
+    expect(resolveProgramSheetName(['Resumen', 'Programa'])).toBe('Resumen');
+    expect(resolveProgramSheetName([])).toBeNull();
   });
 
   it('generateExpenseDetails throws when rules fetch fails', async () => {
