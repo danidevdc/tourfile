@@ -41,11 +41,12 @@ import {
 import { ResultsDialogContent } from "@/components/report/ResultsDialogContent";
 import {
   generateExpenseDetails,
+  resolveProgramSheetName,
   type GeneratedReportInfo,
   type FileDataProps,
   type FileSearchStatus
 } from "@/lib/report-generator";
-import { saveReportInfoToFirestore, saveBulkReportsToFirestore } from "@/lib/reportService";
+import { buildReportPersistenceData, saveReportInfoToFirestore, saveBulkReportsToFirestore } from "@/lib/reportService";
 import { checkDatabaseConnection } from "@/lib/dbConnectionCheck";
 
 
@@ -147,7 +148,12 @@ export default function GeneratorPage() {
             if (!arrayBuffer) throw new Error("Error al leer el archivo.");
             const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
 
-            const sheetName = "Hoja1";
+            const sheetName = resolveProgramSheetName(workbook.SheetNames);
+
+            if (!sheetName) {
+              throw new Error("El archivo no contiene hojas de cálculo.");
+            }
+
             const worksheet = workbook.Sheets[sheetName];
 
             if (!worksheet) {
@@ -166,7 +172,7 @@ export default function GeneratorPage() {
             console.error("Error al procesar el archivo Excel:", error);
             toast({
               title: "Error de Procesamiento",
-              description: error.message || "No se pudo procesar el archivo Excel. Asegúrate de que sea un formato válido y contenga la 'Hoja1'.",
+              description: error.message || "No se pudo procesar el archivo Excel. Asegúrate de que sea un formato válido (.xlsx o .xls).",
               variant: "destructive",
             });
             handleClearFile();
@@ -547,13 +553,9 @@ export default function GeneratorPage() {
 
       if (currentUser?.uid) {
         await incrementUserReportCountBy(currentUser.uid, 1);
-        await saveReportInfoToFirestore({
-          fileNumber: report.fileNumber,
-          guideName: report.guideName,
-          groupName: report.groupName,
-          paxCount: report.paxCount,
-          generatedBy: currentUser.email || currentUser.uid,
-        });
+        await saveReportInfoToFirestore(
+          buildReportPersistenceData(report, currentUser.email || currentUser.uid)
+        );
       }
 
     } catch (error) {
@@ -598,13 +600,9 @@ export default function GeneratorPage() {
 
         // Optimización: Acumular info del reporte para guardar en batch después
         if (currentUser?.uid) {
-          successfulReportInfos.push({
-            fileNumber: report.fileNumber,
-            guideName: report.guideName,
-            groupName: report.groupName,
-            paxCount: report.paxCount,
-            generatedBy: currentUser.email || currentUser.uid,
-          });
+          successfulReportInfos.push(
+            buildReportPersistenceData(report, currentUser.email || currentUser.uid)
+          );
         }
 
         const blob = await response.blob();
